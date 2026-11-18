@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="question_title">질문 만들기</string>
+    <string name="question_post">게시하기</string>
+    <string name="question_posted">질문을 게시했어요</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profilesetup_title">프로필을 만들어 주세요</string>
+    <string name="profilesetup_start">시작하기</string>
+</resources>

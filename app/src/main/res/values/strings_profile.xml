@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_title">프로필</string>
+    <string name="profile_sign_out">로그아웃</string>
+    <string name="profile_votes">투표</string>
+    <string name="profile_opinions">의견</string>
+    <string name="profile_empty_votes">아직 투표한 질문이 없어요</string>
+    <string name="profile_empty_opinions">아직 남긴 의견이 없어요</string>
+</resources>

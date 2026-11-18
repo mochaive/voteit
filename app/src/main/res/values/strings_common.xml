@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">voteit</string>
+    <string name="common_error">불러오지 못했어요</string>
+    <string name="common_retry">다시 시도</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_title">voteit</string>
+    <string name="feed_skip">건너뛰기</string>
+    <string name="feed_details">자세히 보기</string>
+    <string name="feed_write_opinion">의견 쓰기</string>
+    <string name="feed_empty">모든 질문에 답했어요</string>
+    <string name="feed_empty_hint">직접 질문을 만들어 보세요</string>
+    <string name="feed_create_question">질문 만들기</string>
+</resources>
