@@ -9,6 +9,7 @@
 ## 문서
 
 - [docs/PRD.md](docs/PRD.md): 화면별 동작의 기준 문서
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): 코드 구조, 기술 스택과 버전, 개발 환경
 - [AGENTS.md](AGENTS.md): 코드·Git 규칙 (AI 에이전트 포함)
 - [docs/README.md](docs/README.md): 문서 목록
 

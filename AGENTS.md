@@ -30,6 +30,7 @@
 
 - 의존성은 version catalog로만 추가합니다. 새 라이브러리는 사람의 승인 없이 추가하지 않습니다.
 - 다음 라이브러리는 쓰지 않습니다: Hilt, Retrofit, Room, Navigation 2(`navigation-compose`), `material-icons-extended`.
+- 자세한 설명과 버전은 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에 있습니다.
 
 ## 4. 폴더와 담당
 
