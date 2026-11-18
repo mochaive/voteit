@@ -23,5 +23,5 @@
 
 - type: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`
 - 커밋: `<type>(VOT-<이슈 번호>): <무엇을 했는지>`. 이슈가 없으면 `<type>: <무엇을 했는지>`
-- `develop`에 직접 push하지 않습니다. PR을 열고, 작성자가 아닌 팀원 1명이 승인하면 squash merge 합니다.
+- `develop`에 직접 push하지 않습니다. PR을 열고, 작성자가 확인을 마치면 squash merge 합니다. 필수 승인 절차는 없습니다.
 - 자세한 규칙은 [AGENTS.md](AGENTS.md) 7장에 있습니다.
