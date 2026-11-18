@@ -1,0 +1,22 @@
+# Android / Gradle
+.gradle/
+build/
+/local.properties
+/captures
+.externalNativeBuild/
+.cxx/
+*.iml
+.kotlin/
+
+# IDE
+.idea/
+!.idea/codeStyles/
+
+# Supabase CLI
+supabase/.branches/
+supabase/.temp/
+
+# Secrets and OS
+.env
+.env.*
+.DS_Store
