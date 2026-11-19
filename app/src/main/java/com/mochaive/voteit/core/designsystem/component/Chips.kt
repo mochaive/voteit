@@ -2,9 +2,11 @@ package com.mochaive.voteit.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -17,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.mochaive.voteit.R
 import com.mochaive.voteit.core.designsystem.theme.DirectionColors
 import com.mochaive.voteit.core.designsystem.theme.DirectionIcons
 import com.mochaive.voteit.core.designsystem.theme.Sizes
@@ -25,7 +28,8 @@ import com.mochaive.voteit.core.designsystem.theme.VoteitTheme
 import com.mochaive.voteit.core.model.Direction
 
 /**
- * 관심사 칩. [onClick]이 없으면 누를 수 없는 태그로 표시합니다 (카드 앞면, 프로필).
+ * 관심사 칩: 알약 모양. 고르지 않은 칩은 ⊕, 고른 칩은 보라 바탕에 ⊖를 붙입니다.
+ * [onClick]이 없으면 누를 수 없는 회색 태그로 표시합니다 (카드 앞면, 프로필).
  */
 @Composable
 fun InterestChip(
@@ -40,19 +44,34 @@ fun InterestChip(
             onClick = onClick,
             label = { Text(label) },
             modifier = modifier,
+            trailingIcon = {
+                Icon(
+                    painter = painterResource(if (selected) R.drawable.ic_chip_remove else R.drawable.ic_chip_add),
+                    contentDescription = null,
+                    modifier = Modifier.size(Sizes.icon),
+                )
+            },
+            shape = CircleShape,
+            colors = FilterChipDefaults.filterChipColors(
+                labelColor = MaterialTheme.colorScheme.onSurface,
+                iconColor = MaterialTheme.colorScheme.onSurface,
+                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+            border = FilterChipDefaults.filterChipBorder(
+                enabled = true,
+                selected = selected,
+                borderColor = MaterialTheme.colorScheme.outline,
+            ),
         )
     } else {
-        Surface(
+        Pill(
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = modifier,
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
-            Text(
-                label,
-                modifier = Modifier.padding(horizontal = Spacing.small, vertical = Spacing.extraSmall),
-                style = MaterialTheme.typography.labelLarge,
-            )
+            Text(label, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -84,7 +103,9 @@ fun DirectionChip(
             label = { Text(label) },
             modifier = modifier,
             leadingIcon = icon,
+            shape = CircleShape,
             colors = FilterChipDefaults.filterChipColors(
+                labelColor = MaterialTheme.colorScheme.onSurface,
                 iconColor = color,
                 selectedContainerColor = color,
                 selectedLabelColor = DirectionColors.onDirection,
@@ -97,26 +118,22 @@ fun DirectionChip(
             ),
         )
     } else {
-        DirectionTag(color = color, label = label, modifier = modifier, icon = icon)
-    }
-}
-
-@Composable
-private fun DirectionTag(color: Color, label: String, modifier: Modifier, icon: @Composable () -> Unit) {
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.small,
-        color = color,
-        contentColor = DirectionColors.onDirection,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = Spacing.small, vertical = Spacing.extraSmall),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Pill(color = color, contentColor = DirectionColors.onDirection, modifier = modifier) {
             icon()
             Text(label, style = MaterialTheme.typography.labelLarge)
         }
+    }
+}
+
+/** 누를 수 없는 알약 모양 태그. */
+@Composable
+private fun Pill(color: Color, contentColor: Color, modifier: Modifier, content: @Composable () -> Unit) {
+    Surface(modifier = modifier, shape = CircleShape, color = color, contentColor = contentColor) {
+        Row(
+            modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.extraSmall),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
+            verticalAlignment = Alignment.CenterVertically,
+        ) { content() }
     }
 }
 
@@ -124,7 +141,11 @@ private fun DirectionTag(color: Color, label: String, modifier: Modifier, icon: 
 @Composable
 private fun InterestChipPreview() {
     VoteitTheme {
-        Row(Modifier.padding(Spacing.medium), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        FlowRow(
+            Modifier.padding(Spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             InterestChip(label = "음식", selected = true, onClick = {})
             InterestChip(label = "게임", onClick = {})
             InterestChip(label = "여행")
@@ -137,10 +158,10 @@ private fun InterestChipPreview() {
 private fun DirectionChipPreview() {
     VoteitTheme {
         Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 Direction.entries.forEach { DirectionChip(direction = it, label = it.name) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 Direction.entries.forEach {
                     DirectionChip(direction = it, label = it.name, selected = it == Direction.UP, onClick = {})
                 }
