@@ -14,8 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import com.mochaive.voteit.R
 import com.mochaive.voteit.core.designsystem.theme.Spacing
+import com.mochaive.voteit.core.designsystem.theme.VoteitTheme
 
 @Composable
 fun LoadingView(modifier: Modifier = Modifier) {
@@ -55,4 +57,29 @@ fun ErrorView(onRetry: () -> Unit, modifier: Modifier = Modifier) {
         actionLabel = stringResource(R.string.common_retry),
         onAction = onRetry,
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun LoadingViewPreview() {
+    VoteitTheme { LoadingView() }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun EmptyViewPreview() {
+    VoteitTheme {
+        EmptyView(
+            message = "모든 질문에 답했어요",
+            subMessage = "직접 질문을 만들어 보세요",
+            actionLabel = "질문 만들기",
+            onAction = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ErrorViewPreview() {
+    VoteitTheme { ErrorView(onRetry = {}) }
 }
