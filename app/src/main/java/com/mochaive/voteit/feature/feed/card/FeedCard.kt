@@ -56,10 +56,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private object CardDimens {
-    val maxWidth = 360.dp
-    val maxHeight = 456.dp
-    val sideLabelMaxWidth = 108.dp
-    val activeBorder = 2.dp
     const val cameraDistanceFactor = 3f
     const val sideLabelFraction = 0.25f
     const val heightFraction = 0.8f
@@ -125,11 +121,11 @@ internal fun FeedCard(
 
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val exitDistance = maxHeight.value
-        val sideLabelWidth = minOf(maxWidth * CardDimens.sideLabelFraction, CardDimens.sideLabelMaxWidth)
-        val frontWidth = minOf(maxWidth - sideLabelWidth * 2, CardDimens.maxWidth)
-        val backWidth = minOf(maxWidth - minOf(Spacing.medium * 2, sideLabelWidth), CardDimens.maxWidth)
+        val sideLabelWidth = minOf(maxWidth * CardDimens.sideLabelFraction, Sizes.sideLabelMaxWidth)
+        val frontWidth = minOf(maxWidth - sideLabelWidth * 2, Sizes.cardMaxWidth)
+        val backWidth = minOf(maxWidth - minOf(Spacing.medium * 2, sideLabelWidth), Sizes.cardMaxWidth)
         val cardWidth = if (flip >= SideAngle) backWidth else frontWidth
-        val cardHeight = minOf(maxHeight * CardDimens.heightFraction, CardDimens.maxHeight)
+        val cardHeight = minOf(maxHeight * CardDimens.heightFraction, Sizes.cardMaxHeight)
 
         LaunchedEffect(skipping) {
             if (skipping) {
@@ -231,7 +227,7 @@ internal fun FeedCard(
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surface,
                 border = if (borderDirection == null) BorderStroke(Sizes.border, MaterialTheme.colorScheme.outline)
-                else BorderStroke(CardDimens.activeBorder, DirectionColors.of(borderDirection)),
+                else BorderStroke(Sizes.borderActive, DirectionColors.of(borderDirection)),
             ) {
                 if (backVisible && back != null) {
                     if (animateFirstResult && back.result is CardResult.Loaded) {
