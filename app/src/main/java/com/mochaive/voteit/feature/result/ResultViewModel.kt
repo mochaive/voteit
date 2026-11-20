@@ -8,11 +8,15 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mochaive.voteit.VoteitApp
 import com.mochaive.voteit.core.model.ResultAccess
 import com.mochaive.voteit.data.result.ResultRepository
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** PRD 9.2, 5.7: 비율은 정수로 반올림하고 합계를 100으로 보정하지 않습니다. */
+fun percentOf(count: Int, total: Int): Int = if (total <= 0) 0 else (count * 100.0 / total).roundToInt()
 
 data class ResultUiState(
     val access: ResultAccess? = null,
