@@ -3,6 +3,12 @@
     <string name="result_title">결과</string>
     <string name="result_back">돌아가기</string>
     <string name="result_participants">%1$d명 참여</string>
+    <string name="result_percent">%1$d%%</string>
+    <string name="result_votes">%1$d표</string>
+    <string name="result_my_choice">내 선택</string>
+    <string name="result_no_votes">아직 투표가 없어요</string>
+    <string name="result_opinion_count">의견 %1$d개</string>
+    <string name="result_no_opinions">아직 의견이 없어요</string>
     <string name="result_write_opinion">의견 쓰기</string>
     <string name="result_locked">투표하면 결과를 볼 수 있어요</string>
     <string name="result_go_vote">투표하러 가기</string>
