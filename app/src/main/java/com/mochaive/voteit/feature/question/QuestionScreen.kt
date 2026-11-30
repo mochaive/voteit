@@ -1,31 +1,277 @@
 package com.mochaive.voteit.feature.question
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mochaive.voteit.R
+import com.mochaive.voteit.core.designsystem.component.DirectionChip
+import com.mochaive.voteit.core.designsystem.component.InterestSelector
+import com.mochaive.voteit.core.designsystem.component.LocalShowSnackbar
+import com.mochaive.voteit.core.designsystem.component.VoteitButton
+import com.mochaive.voteit.core.designsystem.component.VoteitOutlinedButton
+import com.mochaive.voteit.core.designsystem.component.VoteitTextField
+import com.mochaive.voteit.core.designsystem.theme.DirectionColors
+import com.mochaive.voteit.core.designsystem.theme.DirectionIcons
+import com.mochaive.voteit.core.designsystem.theme.Sizes
 import com.mochaive.voteit.core.designsystem.theme.Spacing
+import com.mochaive.voteit.core.designsystem.theme.VoteitTheme
+import com.mochaive.voteit.core.model.Direction
+import com.mochaive.voteit.core.model.directionsFor
 
 @Composable
 fun QuestionScreen(
     onPosted: () -> Unit,
     viewModel: QuestionViewModel = viewModel(factory = QuestionViewModel.Factory),
 ) {
-    viewModel.uiState.collectAsStateWithLifecycle()
-    Column(
-        modifier = Modifier.fillMaxSize().padding(Spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val showSnackbar = LocalShowSnackbar.current
+    val postFailed = stringResource(R.string.question_post_failed)
+    if (state.isPosted) {
+        LaunchedEffect(Unit) { onPosted() }
+    }
+    QuestionContent(
+        state = state,
+        onTitleChange = viewModel::onTitleChange,
+        onOptionChange = viewModel::onOptionChange,
+        onAddOption = viewModel::addOption,
+        onRemoveOption = viewModel::removeOption,
+        onInterestsChange = viewModel::onInterestsChange,
+        onPost = { viewModel.post(onError = { showSnackbar(postFailed) }) },
+    )
+}
+
+@Composable
+private fun QuestionContent(
+    state: QuestionUiState,
+    onTitleChange: (String) -> Unit,
+    onOptionChange: (Int, String) -> Unit,
+    onAddOption: () -> Unit,
+    onRemoveOption: (Int) -> Unit,
+    onInterestsChange: (List<String>) -> Unit,
+    onPost: () -> Unit,
+) {
+    val directions = directionsFor(state.options.size)
+    Column(modifier = Modifier.fillMaxSize().imePadding()) {
+        Text(
+            stringResource(R.string.question_title),
+            modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.medium),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.large),
+        ) {
+            VoteitTextField(
+                value = state.title,
+                onValueChange = onTitleChange,
+                label = stringResource(R.string.question_input_title),
+                enabled = !state.isPosting,
+                singleLine = false,
+                errorText = if (state.isTitleTooShort) stringResource(R.string.question_title_too_short) else null,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                Text(stringResource(R.string.question_options), style = MaterialTheme.typography.titleSmall)
+                state.options.forEachIndexed { index, text ->
+                    OptionField(
+                        direction = directions[index],
+                        text = text,
+                        onTextChange = { onOptionChange(index, it) },
+                        isEmpty = index in state.emptyOptionIndices,
+                        isDuplicate = index in state.duplicateOptionIndices,
+                        onRemove = if (state.canRemoveOption) ({ onRemoveOption(index) }) else null,
+                        enabled = !state.isPosting,
+                    )
+                }
+                if (state.canAddOption) {
+                    VoteitOutlinedButton(
+                        text = stringResource(R.string.question_add_option),
+                        onClick = onAddOption,
+                        enabled = !state.isPosting,
+                    )
+                }
+            }
+            DirectionPreview(title = state.title.trim(), options = state.options.map { it.trim() })
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                Text(stringResource(R.string.question_interests), style = MaterialTheme.typography.titleSmall)
+                InterestSelector(
+                    selected = state.interests,
+                    max = QUESTION_INTERESTS_MAX,
+                    onSelectedChange = onInterestsChange,
+                )
+            }
+        }
+        VoteitButton(
+            text = stringResource(R.string.question_post),
+            onClick = onPost,
+            modifier = Modifier.padding(Spacing.medium),
+            enabled = state.canPost,
+            loading = state.isPosting,
+        )
+    }
+}
+
+/** 선택지 입력 칸: 앞에 방향 아이콘과 색, 선택지가 3개 이상이면 오른쪽에 삭제 버튼 (PRD 6.2). */
+@Composable
+private fun OptionField(
+    direction: Direction,
+    text: String,
+    onTextChange: (String) -> Unit,
+    isEmpty: Boolean,
+    isDuplicate: Boolean,
+    onRemove: (() -> Unit)?,
+    enabled: Boolean,
+) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        DirectionBadge(direction, modifier = Modifier.padding(top = Spacing.medium))
+        OutlinedTextField(
+            value = text,
+            onValueChange = onTextChange,
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+            enabled = enabled,
+            // PRD 6.3: 빈 칸은 테두리만 빨간색, 겹치는 칸은 아래에 안내 문구.
+            isError = isEmpty || isDuplicate,
+            supportingText = if (isDuplicate) {
+                { Text(stringResource(R.string.question_option_duplicate)) }
+            } else {
+                null
+            },
+            shape = CircleShape,
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = DirectionColors.of(direction),
+                focusedBorderColor = DirectionColors.of(direction),
+            ),
+        )
+        if (onRemove != null) {
+            IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.padding(top = Spacing.extraSmall)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_chip_remove),
+                    contentDescription = stringResource(R.string.question_remove_option),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** 방향 색 원 안의 화살표 아이콘. */
+@Composable
+private fun DirectionBadge(direction: Direction, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .background(DirectionColors.of(direction), CircleShape)
+            .padding(Spacing.extraSmall),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(stringResource(R.string.question_title), style = MaterialTheme.typography.headlineMedium)
-        Button(onClick = onPosted) { Text(stringResource(R.string.question_post)) }
+        Icon(
+            painter = painterResource(DirectionIcons.of(direction)),
+            contentDescription = null,
+            tint = DirectionColors.onDirection,
+            modifier = Modifier.size(Sizes.icon),
+        )
+    }
+}
+
+/** PRD 6.2 방향 미리보기: 작은 카드 주변에 현재 선택지를 방향대로 배치합니다. 입력할 때마다 바로 바뀝니다. */
+@Composable
+private fun DirectionPreview(title: String, options: List<String>) {
+    val directions = directionsFor(options.size)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(PREVIEW_ASPECT_RATIO)
+            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.large)
+            .padding(Spacing.small),
+    ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth(PREVIEW_CARD_WIDTH_FRACTION)
+                .aspectRatio(PREVIEW_CARD_ASPECT_RATIO)
+                .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
+                .border(Sizes.border, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
+                .padding(Spacing.small),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        options.forEachIndexed { index, label ->
+            val direction = directions[index]
+            DirectionChip(
+                direction = direction,
+                label = label,
+                modifier = Modifier.align(direction.previewAlignment()),
+            )
+        }
+    }
+}
+
+private fun Direction.previewAlignment(): Alignment = when (this) {
+    Direction.LEFT -> Alignment.CenterStart
+    Direction.RIGHT -> Alignment.CenterEnd
+    Direction.UP -> Alignment.TopCenter
+    Direction.DOWN -> Alignment.BottomCenter
+}
+
+private const val PREVIEW_ASPECT_RATIO = 1.4f
+private const val PREVIEW_CARD_WIDTH_FRACTION = 0.4f
+private const val PREVIEW_CARD_ASPECT_RATIO = 1.3f
+
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+private fun QuestionPreview() {
+    VoteitTheme {
+        QuestionContent(
+            state = QuestionUiState(
+                title = "시험이 끝난 날 가장 먹고 싶은 메뉴는?",
+                options = listOf("치킨", "피자", "치킨"),
+                interests = listOf("음식"),
+            ),
+            onTitleChange = {},
+            onOptionChange = { _, _ -> },
+            onAddOption = {},
+            onRemoveOption = {},
+            onInterestsChange = {},
+            onPost = {},
+        )
     }
 }

@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="question_title">질문 만들기</string>
+    <string name="question_input_title">무엇을 물어볼까요?</string>
+    <string name="question_title_too_short">5자 이상 입력해 주세요</string>
+    <string name="question_options">선택지</string>
+    <string name="question_add_option">선택지 추가</string>
+    <string name="question_remove_option">선택지 삭제</string>
+    <string name="question_option_duplicate">같은 선택지가 있어요</string>
+    <string name="question_interests">관련 관심사 1~2개</string>
     <string name="question_post">게시하기</string>
     <string name="question_posted">질문을 게시했어요</string>
+    <string name="question_post_failed">게시하지 못했어요. 다시 시도해 주세요</string>
 </resources>
