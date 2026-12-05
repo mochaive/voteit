@@ -7,6 +7,8 @@ import com.mochaive.voteit.core.model.Profile
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -34,20 +36,41 @@ class SupabaseProfileRepository(private val client: SupabaseClient) : ProfileRep
     }
 
     override suspend fun updateInterests(interests: List<String>) {
-        throw NotImplementedError("#11에서 구현합니다")
+        val userId = checkNotNull(currentUserId()) { "로그인이 필요합니다" }
+        client.postgrest.from(PROFILES).update(
+            buildJsonObject {
+                putJsonArray("interests") { interests.forEach { add(JsonPrimitive(it)) } }
+            },
+        ) {
+            filter { eq("id", userId) }
+        }
     }
 
+    /** RLS(votes_select_own)로 본인 투표만 보입니다. 질문 제목과 선택지는 한 번에 펼쳐서 받습니다. */
     override suspend fun listMyVotes(): List<MyVote> {
-        throw NotImplementedError("#11에서 구현합니다")
+        val userId = currentUserId() ?: return emptyList()
+        return client.postgrest.from("votes").select(
+            Columns.raw("question_id, created_at, ...questions(question_title:title), ...options(option_label:label, direction)"),
+        ) {
+            filter { eq("user_id", userId) }
+            order("created_at", Order.DESCENDING)
+        }.decodeList<MyVote>()
     }
 
+    /** RLS(opinions_select_own)로 본인 의견만 보입니다. 익명 의견도 본인에게는 보입니다 (PRD 2.3). */
     override suspend fun listMyOpinions(): List<MyOpinion> {
-        throw NotImplementedError("#11에서 구현합니다")
+        val userId = currentUserId() ?: return emptyList()
+        return client.postgrest.from("opinions").select(
+            Columns.raw("id, question_id, body, is_anonymous, created_at, ...questions(question_title:title)"),
+        ) {
+            filter { eq("user_id", userId) }
+            order("created_at", Order.DESCENDING)
+        }.decodeList<MyOpinion>()
     }
 
-    override suspend fun listMyQuestions(): List<MyQuestion> {
-        throw NotImplementedError("#11에서 구현합니다")
-    }
+    /** list_my_questions RPC (definer): 내가 만든 질문과 질문별 참여 수, 최신순. */
+    override suspend fun listMyQuestions(): List<MyQuestion> =
+        client.postgrest.rpc("list_my_questions").decodeList<MyQuestion>()
 
     /** supabase-kt가 기기에 저장한 세션을 불러올 때까지 기다린 뒤 사용자 ID를 돌려줍니다. */
     private suspend fun currentUserId(): String? {
