@@ -11,7 +11,7 @@ val localProperties = Properties().apply {
     if (file.isFile) file.inputStream().use { load(it) }
 }
 
-fun localString(name: String): String = "\"" + localProperties.getProperty(name, "")
+fun localString(name: String, default: String = ""): String = "\"" + localProperties.getProperty(name, default)
     .replace("\\", "\\\\")
     .replace("\"", "\\\"")
     .replace("\n", "\\n")
@@ -32,7 +32,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SUPABASE_URL", localString("supabase.url"))
         buildConfigField("String", "SUPABASE_ANON_KEY", localString("supabase.anonKey"))
-        buildConfigField("String", "VOTEIT_REAL", localString("voteit.real"))
+        buildConfigField("String", "VOTEIT_REAL", localString("voteit.real", "auth,feed,result,question,opinion,profile"))
     }
 
     compileOptions {
