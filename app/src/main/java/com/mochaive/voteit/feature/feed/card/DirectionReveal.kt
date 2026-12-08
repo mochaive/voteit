@@ -1,6 +1,8 @@
 package com.mochaive.voteit.feature.feed.card
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -95,7 +97,10 @@ internal fun DirectionLabels(
                         scaleY = labelScale
                         transformOrigin = origin
                         alpha = progress
-                    },
+                    }
+                    // 방향 색 바탕을 깔아 카드 위에 겹쳐도 선택지가 카드 앞에 보이게 합니다.
+                    .background(DirectionColors.of(option.direction), CircleShape)
+                    .padding(horizontal = Spacing.small, vertical = Spacing.extraSmall),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

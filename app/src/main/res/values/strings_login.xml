@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="login_title">voteit</string>
     <string name="login_subtitle">밀어서 투표하세요</string>
     <string name="login_sign_in">로그인</string>
     <string name="login_sign_up">가입하기</string>

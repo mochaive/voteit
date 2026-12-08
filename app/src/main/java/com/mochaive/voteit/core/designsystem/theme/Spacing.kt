@@ -23,8 +23,11 @@ object Sizes {
     /** 피드 카드 최대 폭. 높이는 폭에 비율을 곱해 정합니다 (글이 중심인 작은 카드). */
     val cardMaxWidth = 260.dp
 
-    /** 로고의 기울어진 카드 표시 크기. */
-    val logoMark = 22.dp
+    /** 피드 상단 로고 크기. */
+    val logoMark = 32.dp
+
+    /** 로그인 화면 로고 크기. */
+    val logoMarkLarge = 72.dp
 
     /** 피드 카드 그림자. 테두리 대신 그림자로 카드를 바탕과 나눕니다. */
     val cardShadow = 16.dp
