@@ -51,6 +51,19 @@ kotlin {
     }
 }
 
+val integrationTests = providers.gradleProperty("voteit.integration").isPresent
+
+tasks.withType<Test>().configureEach {
+    if (integrationTests) {
+        include("com/mochaive/voteit/integration/**")
+        systemProperty("voteit.supabase.url", providers.environmentVariable("SUPABASE_TEST_URL").getOrElse(""))
+        systemProperty("voteit.supabase.anonKey", providers.environmentVariable("SUPABASE_TEST_ANON_KEY").getOrElse(""))
+        outputs.upToDateWhen { false }
+    } else {
+        exclude("com/mochaive/voteit/integration/**")
+    }
+}
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
