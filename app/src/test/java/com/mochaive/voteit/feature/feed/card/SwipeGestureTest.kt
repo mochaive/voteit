@@ -32,14 +32,6 @@ class SwipeGestureTest {
         assertEquals(-15f, tiltDegrees(-180f), 0f)
     }
 
-    @Test fun verticalTiltLeansTopAwayWhenDraggingUpAndIsClamped() {
-        assertEquals(0f, tiltXDegrees(0f), 0f)
-        assertEquals(7.5f, tiltXDegrees(-60f), 0f)
-        assertEquals(15f, tiltXDegrees(-180f), 0f)
-        assertEquals(-7.5f, tiltXDegrees(60f), 0f)
-        assertEquals(-15f, tiltXDegrees(180f), 0f)
-    }
-
     @Test fun labelScaleJumpsAtHighlightAndCapsAtThreshold() {
         assertEquals(1f, labelScale(23.99f), 0f)
         assertEquals(1.04f, labelScale(24f), 0.00001f)

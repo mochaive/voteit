@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -172,7 +171,7 @@ private fun ResultRow(option: Option, myChoice: Boolean, percent: Int?, fraction
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (myChoice) {
-                    Surface(shape = CircleShape, color = color, contentColor = DirectionColors.onDirection) {
+                    Surface(shape = MaterialTheme.shapes.extraSmall, color = color, contentColor = DirectionColors.onDirection) {
                         Text(
                             stringResource(R.string.feed_my_choice),
                             modifier = Modifier.padding(horizontal = Spacing.small, vertical = Spacing.extraSmall / 2),

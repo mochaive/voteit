@@ -21,7 +21,7 @@ import com.mochaive.voteit.core.designsystem.theme.Spacing
 import com.mochaive.voteit.core.designsystem.theme.VoteitTheme
 
 /**
- * 화면의 주 버튼: 거의 검은색 알약 모양. [loading]이면 버튼을 비활성화하고 진행 표시를 보여 줍니다 (PRD 2.5).
+ * 화면의 주 버튼: 먹색 바탕에 모서리를 작게 둥글린 사각형. [loading]이면 버튼을 비활성화하고 진행 표시를 보여 줍니다 (PRD 2.5).
  */
 @Composable
 fun VoteitButton(
@@ -35,6 +35,7 @@ fun VoteitButton(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().height(Sizes.button),
         enabled = enabled && !loading,
+        shape = MaterialTheme.shapes.medium,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.secondary,
             contentColor = MaterialTheme.colorScheme.onSecondary,
@@ -53,7 +54,7 @@ fun VoteitButton(
 }
 
 /**
- * 보조 버튼: 연보라 테두리와 보라 글자의 알약 모양. 화면 너비에 맞추지 않습니다.
+ * 보조 버튼: 회색 테두리와 산호색 글자, 모서리를 작게 둥글린 사각형. 화면 너비에 맞추지 않습니다.
  * 예: 빈 상태·오류의 버튼, "자세히 보기", "선택지 추가".
  */
 @Composable
@@ -67,7 +68,8 @@ fun VoteitOutlinedButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        border = BorderStroke(Sizes.border, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(Sizes.border, MaterialTheme.colorScheme.outline),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge)

@@ -13,103 +13,114 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mochaive.voteit.R
 
-// 디자인 참고: Meetup iOS 앱.
-// - 보라(primary): 선택·강조·링크
-// - 거의 검은색(secondary): 주 버튼
-// - 연보라(secondaryContainer): 하단 탭 선택 표시 등 옅은 강조
-// - 흰 바탕과 중립 회색(surface*, outline*): 칸 배경과 테두리
+// 종이처럼 따뜻한 흰 바탕에 먹색 글자를 쓰고, 강조는 로고의 산호색을 어둡게 한 색 하나만 씁니다.
+// - 산호(primary): 선택·강조·링크
+// - 먹색(secondary): 주 버튼
+// - 따뜻한 회색(secondaryContainer, surface*, outline*): 옅은 강조, 칸 배경과 테두리
 // 글자색은 바탕과의 명암비 4.5:1 이상을 지킵니다.
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF6A55D3),
+    primary = Color(0xFFB5402F),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFECE8FC),
-    onPrimaryContainer = Color(0xFF2A1D7A),
-    inversePrimary = Color(0xFFB7A9FF),
-    secondary = Color(0xFF1F1F23),
+    primaryContainer = Color(0xFFF7E1DC),
+    onPrimaryContainer = Color(0xFF5A1A10),
+    inversePrimary = Color(0xFFF0907F),
+    secondary = Color(0xFF1C1B19),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFECE8FC),
-    onSecondaryContainer = Color(0xFF4B3BB0),
-    tertiary = Color(0xFFC8264E),
+    secondaryContainer = Color(0xFFEDE9E1),
+    onSecondaryContainer = Color(0xFF1C1B19),
+    tertiary = Color(0xFF2E5A43),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFE3E8),
-    onTertiaryContainer = Color(0xFF5E0A20),
+    tertiaryContainer = Color(0xFFDDEBE2),
+    onTertiaryContainer = Color(0xFF0F2A1C),
     error = Color(0xFFC62F3F),
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFFFE4E6),
     onErrorContainer = Color(0xFF5C0F18),
-    background = Color(0xFFFFFFFF),
-    onBackground = Color(0xFF1F1F23),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF1F1F23),
-    surfaceVariant = Color(0xFFF3F3F5),
-    onSurfaceVariant = Color(0xFF6B6B73),
-    surfaceTint = Color(0xFF6A55D3),
-    inverseSurface = Color(0xFF1F1F23),
-    inverseOnSurface = Color(0xFFF2F2F4),
-    outline = Color(0xFFDADADF),
-    outlineVariant = Color(0xFFECECEF),
+    background = Color(0xFFFAF9F6),
+    onBackground = Color(0xFF1C1B19),
+    surface = Color(0xFFFAF9F6),
+    onSurface = Color(0xFF1C1B19),
+    surfaceVariant = Color(0xFFEDE9E1),
+    onSurfaceVariant = Color(0xFF6A665E),
+    surfaceTint = Color(0xFFB5402F),
+    inverseSurface = Color(0xFF1C1B19),
+    inverseOnSurface = Color(0xFFF3F1EC),
+    outline = Color(0xFFD6D1C7),
+    outlineVariant = Color(0xFFE7E3DA),
     scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFFFFFFFF),
-    surfaceDim = Color(0xFFE2E2E6),
+    surfaceBright = Color(0xFFFAF9F6),
+    surfaceDim = Color(0xFFE2DED5),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFFAFAFB),
-    surfaceContainer = Color(0xFFF6F6F8),
-    surfaceContainerHigh = Color(0xFFF1F1F4),
-    surfaceContainerHighest = Color(0xFFEBEBEF),
+    surfaceContainerLow = Color(0xFFF6F4EF),
+    surfaceContainer = Color(0xFFF2EFE9),
+    surfaceContainerHigh = Color(0xFFEDEAE3),
+    surfaceContainerHighest = Color(0xFFE8E4DC),
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFB7A9FF),
-    onPrimary = Color(0xFF23146B),
-    primaryContainer = Color(0xFF3B2C93),
-    onPrimaryContainer = Color(0xFFE9E4FF),
-    inversePrimary = Color(0xFF6A55D3),
-    secondary = Color(0xFFF2F2F4),
-    onSecondary = Color(0xFF1F1F23),
-    secondaryContainer = Color(0xFF3B2C93),
-    onSecondaryContainer = Color(0xFFE9E4FF),
-    tertiary = Color(0xFFFF8FA6),
-    onTertiary = Color(0xFF5E0A20),
-    tertiaryContainer = Color(0xFF8A1A36),
-    onTertiaryContainer = Color(0xFFFFE3E8),
+    primary = Color(0xFFF0907F),
+    onPrimary = Color(0xFF3A120B),
+    primaryContainer = Color(0xFF7A2A1E),
+    onPrimaryContainer = Color(0xFFF7E1DC),
+    inversePrimary = Color(0xFFB5402F),
+    secondary = Color(0xFFF1EEE8),
+    onSecondary = Color(0xFF1C1B19),
+    secondaryContainer = Color(0xFF34312C),
+    onSecondaryContainer = Color(0xFFF1EEE8),
+    tertiary = Color(0xFF9CC9AE),
+    onTertiary = Color(0xFF0F2A1C),
+    tertiaryContainer = Color(0xFF244A36),
+    onTertiaryContainer = Color(0xFFDDEBE2),
     error = Color(0xFFFF8A94),
     onError = Color(0xFF5C0F18),
     errorContainer = Color(0xFF8C1D2B),
     onErrorContainer = Color(0xFFFFE4E6),
-    background = Color(0xFF121214),
-    onBackground = Color(0xFFF2F2F4),
-    surface = Color(0xFF121214),
-    onSurface = Color(0xFFF2F2F4),
-    surfaceVariant = Color(0xFF26262B),
-    onSurfaceVariant = Color(0xFFA9A9B2),
-    surfaceTint = Color(0xFFB7A9FF),
-    inverseSurface = Color(0xFFF2F2F4),
-    inverseOnSurface = Color(0xFF1F1F23),
-    outline = Color(0xFF3C3C43),
-    outlineVariant = Color(0xFF2C2C31),
+    background = Color(0xFF151412),
+    onBackground = Color(0xFFF1EEE8),
+    surface = Color(0xFF151412),
+    onSurface = Color(0xFFF1EEE8),
+    surfaceVariant = Color(0xFF2A2824),
+    onSurfaceVariant = Color(0xFFA8A398),
+    surfaceTint = Color(0xFFF0907F),
+    inverseSurface = Color(0xFFF1EEE8),
+    inverseOnSurface = Color(0xFF1C1B19),
+    outline = Color(0xFF45423C),
+    outlineVariant = Color(0xFF302E29),
     scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFF38383E),
-    surfaceDim = Color(0xFF121214),
-    surfaceContainerLowest = Color(0xFF0C0C0E),
-    surfaceContainerLow = Color(0xFF1A1A1D),
-    surfaceContainer = Color(0xFF1E1E22),
-    surfaceContainerHigh = Color(0xFF28282C),
-    surfaceContainerHighest = Color(0xFF333338),
+    surfaceBright = Color(0xFF3A3732),
+    surfaceDim = Color(0xFF151412),
+    surfaceContainerLowest = Color(0xFF0F0E0C),
+    surfaceContainerLow = Color(0xFF1C1B18),
+    surfaceContainer = Color(0xFF211F1C),
+    surfaceContainerHigh = Color(0xFF2A2824),
+    surfaceContainerHighest = Color(0xFF34312C),
 )
 
 // Pretendard (SIL OFL 1.1, 라이선스: assets/licenses/Pretendard-OFL.txt).
-// 한글과 라틴 글자를 같은 기하학적 산세리프로 그려 Meetup 글꼴과 느낌을 맞춥니다.
+// 화면의 글자는 모두 Pretendard로 씁니다. 피드 카드의 질문 제목만 [CardTitleFamily]를 씁니다.
 private val Pretendard = FontFamily(
     Font(R.font.pretendard_regular, FontWeight.Normal),
     Font(R.font.pretendard_semibold, FontWeight.SemiBold),
     Font(R.font.pretendard_bold, FontWeight.Bold),
     Font(R.font.pretendard_extrabold, FontWeight.ExtraBold),
+)
+
+/**
+ * 피드 카드 질문 제목 글꼴: 함렛 (SIL OFL 1.1, 라이선스: assets/licenses/Hahmlet-OFL.txt).
+ * 질문을 신문 제목처럼 읽히게 하는 세리프입니다. 굵기를 바꿀 수 있는 글꼴 파일 하나에서 굵기별로 꺼내 씁니다.
+ */
+@OptIn(ExperimentalTextApi::class)
+val CardTitleFamily = FontFamily(
+    Font(R.font.hahmlet, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(R.font.hahmlet, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
 )
 
 // 한국어가 낱말 중간에서 줄바꿈되지 않게 어절(Phrase) 단위로 줄을 바꿉니다.
@@ -159,17 +170,18 @@ private val VoteitTypography = Typography(
     labelSmall = style(11, 16, FontWeight.SemiBold),
 )
 
-// 카드·시트·대화상자는 크게 둥글게 합니다. 버튼·칩·한 줄 입력 칸은 컴포넌트에서 알약 모양(CircleShape)을 씁니다.
+// 모서리는 작게 둥글립니다. 알약 모양은 쓰지 않습니다.
+// 칩·작은 표시는 small, 버튼·입력 칸은 medium, 시트는 large, 피드 카드는 extraLarge를 씁니다.
 private val VoteitShapes = Shapes(
-    extraSmall = RoundedCornerShape(12.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(20.dp),
 )
 
-/** 화면 전체를 어둡게 덮을 때의 `colorScheme.scrim` 투명도. 피드 드래그 중 선택지 표시(PRD 5.4)에서 씁니다. */
-const val ScrimAlpha = 0.6f
+/** 피드 드래그 중 투표와 상관없는 요소(로고, 앞뒤 카드, 하단 탭)를 흐리게 하는 정도. 1에서 이 값을 뺀 만큼만 보입니다 (PRD 5.4). */
+const val FocusFadeAlpha = 0.6f
 
 @Composable
 fun VoteitTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {

@@ -1,5 +1,11 @@
 package com.mochaive.voteit.feature.feed
 
+import com.mochaive.voteit.core.designsystem.theme.FocusFadeAlpha
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -69,6 +75,13 @@ fun FeedScreen(
     val dimChange by rememberUpdatedState(onDimChange)
     // Feed를 떠나면(Result, 다른 탭) 하단 탭 어둡기를 반드시 풉니다.
     DisposableEffect(Unit) { onDispose { dimChange(false) } }
+    // 카드를 끄는 동안 로고와 앞뒤 카드를 흐리게 해 끄는 사각형과 선택지만 눈에 띄게 합니다 (PRD 5.4).
+    var focused by remember { mutableStateOf(false) }
+    val fade by animateFloatAsState(if (focused) FocusFadeAlpha else 0f, label = "주변 흐리게")
+    val revealChange: (Boolean) -> Unit = {
+        focused = it
+        dimChange(it)
+    }
 
     val showSnackbar = LocalShowSnackbar.current
     val snackbarText = when (state.snackbar) {
@@ -104,7 +117,7 @@ fun FeedScreen(
                 // 앞뒤 카드를 작은 회색 카드로 일직선으로 늘어놓아 하나의 세로 캐러셀처럼 보이게 합니다 (PRD 5.2).
                 for (step in -PeekRange..PeekRange) {
                     if (step != 0 && state.index + step in state.items.indices) {
-                        PeekCard(layout, step, Modifier.align(Alignment.Center))
+                        PeekCard(layout, step, Modifier.align(Alignment.Center).graphicsLayer { alpha = 1f - fade })
                     }
                 }
                 // 위로 넘기면 새 카드가 아래에서, 아래로 넘기면 위에서 들어옵니다.
@@ -130,7 +143,7 @@ fun FeedScreen(
                                 layout = layout,
                                 guide = guide,
                                 contentPadding = pagePadding,
-                                onRevealChange = dimChange,
+                                onRevealChange = revealChange,
                                 onVote = viewModel::vote,
                                 onNext = viewModel::next,
                                 onPrevious = viewModel::previous,
@@ -147,6 +160,7 @@ fun FeedScreen(
         }
         VoteitLogo(
             Modifier.align(Alignment.TopCenter)
+                .graphicsLayer { alpha = 1f - fade }
                 .padding(top = contentPadding.calculateTopPadding())
                 .height(Sizes.button)
                 .wrapContentSize(),

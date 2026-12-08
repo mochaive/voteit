@@ -1,5 +1,6 @@
 package com.mochaive.voteit.feature.feed.card
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
@@ -8,6 +9,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +36,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -41,10 +43,14 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.util.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.mochaive.voteit.core.designsystem.theme.CardGradients
+import com.mochaive.voteit.core.designsystem.theme.CardColors
+import com.mochaive.voteit.core.designsystem.theme.CardTitleFamily
 import com.mochaive.voteit.core.designsystem.theme.DirectionColors
 import com.mochaive.voteit.core.designsystem.theme.Sizes
 import com.mochaive.voteit.core.designsystem.theme.Spacing
@@ -62,9 +68,12 @@ private object CardDimens {
     /** 높이 ÷ 폭. 1보다 작아 가로로 긴 카드입니다. 글만 들어가므로 정사각형일 필요가 없습니다. */
     const val aspectRatio = 0.88f
     const val heightFraction = 0.55f
-    const val shadowAmbientAlpha = 0.10f
-    const val shadowSpotAlpha = 0.22f
     const val peekScale = 0.85f
+    /** 끄는 사각형의 모서리 둥글기(%)와 쉴 때 기울기. 로고의 기울어진 카드 표시와 같게 맞춥니다. */
+    const val tokenCornerPercent = 28
+    const val tokenRestAngle = -8f
+    /** 끄는 사각형이 나타나기 시작할 때의 크기 배율. */
+    const val tokenStartScale = 0.6f
 }
 
 private const val FlipMillis = 400
@@ -138,7 +147,15 @@ internal fun FeedCard(
     val angle = flip - if (peeking) (offset.x / THRESHOLD_DP).coerceIn(-1f, 1f) * PeekAngle else 0f
     val backVisible = back != null && abs(if (angle > BackAngle) angle - 2f * BackAngle else angle) >= SideAngle
 
-    // PRD 5.4, 5.6: 앞면을 끄는 동안과 첫 실행 안내 동안에만 화면을 어둡게 하고 선택지를 보여 줍니다.
+    // PRD 5.4: 앞면을 끄는 동안(손을 뗀 뒤 돌아오는 동안 포함) 카드를 작은 사각형으로 줄입니다.
+    val collapsed = back == null && (drag != null || motion.value != Offset.Zero)
+    val collapse by animateFloatAsState(if (collapsed) 1f else 0f, tween(RevealMillis), label = "카드 줄이기")
+    val tokenColor by animateColorAsState(
+        emphasis?.let(DirectionColors::of) ?: CardColors.of(question.id),
+        label = "끄는 사각형 색",
+    )
+
+    // PRD 5.4, 5.6: 앞면을 끄는 동안과 첫 실행 안내 동안에만 주변을 흐리게 하고 선택지를 보여 줍니다.
     val revealing = back == null && (drag != null || guide.playing)
     val reveal by animateFloatAsState(if (revealing) 1f else 0f, tween(RevealMillis), label = "선택지 보이기")
     val revealChange by rememberUpdatedState(onRevealChange)
@@ -162,16 +179,6 @@ internal fun FeedCard(
     }
 
     Box(Modifier.fillMaxSize()) {
-        // 어둡기는 상태 표시줄·로고·하단 탭 자리까지 화면 전체를 덮습니다.
-        if (reveal > 0f) {
-            DirectionGlow(
-                options = question.options,
-                emphasis = emphasis,
-                progress = reveal,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-
         // 입력 영역은 고정하고 표면만 움직여, 이동량을 화면 좌표에서 읽습니다.
         Box(
             modifier = Modifier.align(Alignment.Center).offset(y = layout.centerShift)
@@ -224,19 +231,16 @@ internal fun FeedCard(
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     val nudge = guide.offset
                     val movingSideways = back != null && direction.isHorizontal()
-                    translationX = ((if (back == null) offset.x else 0f) + nudge.x).dp.toPx()
-                    translationY = ((if (movingSideways) 0f else offset.y) + nudge.y).dp.toPx()
-                    // 앞면은 끄는 방향으로 입체로 기웁니다: 가로는 Y축(과 살짝 Z축), 세로는 X축 (PRD 5.4).
-                    rotationZ = if (back == null) tiltDegrees(offset.x) else 0f
-                    rotationX = if (back == null) tiltXDegrees(offset.y) else 0f
-                    rotationY = angle + if (back == null) tiltDegrees(offset.x) else 0f
+                    // 앞면은 제자리에서 끄는 사각형 크기로 줄어들며 사라집니다. 뒷면만 위아래로 따라 움직입니다 (PRD 5.4, 5.7).
+                    translationX = nudge.x.dp.toPx()
+                    translationY = ((if (back == null || movingSideways) 0f else offset.y) + nudge.y).dp.toPx()
+                    val shrink = lerp(1f, Sizes.dragToken / layout.width, collapse)
+                    scaleX = shrink
+                    scaleY = shrink
+                    alpha = 1f - collapse
+                    rotationY = angle
                     cameraDistance = maxOf(layout.width, Sizes.button).toPx() * CardDimens.cameraDistanceFactor
-                }.shadow(
-                    elevation = Sizes.cardShadow,
-                    shape = MaterialTheme.shapes.extraLarge,
-                    ambientColor = MaterialTheme.colorScheme.scrim.copy(alpha = CardDimens.shadowAmbientAlpha),
-                    spotColor = MaterialTheme.colorScheme.scrim.copy(alpha = CardDimens.shadowSpotAlpha),
-                ),
+                },
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surface,
                 // 강조·투표 중에는 방향 색 테두리 (PRD 5.4, 5.5). 흰 뒷면은 옅은 선으로 바탕과 나눕니다.
@@ -271,7 +275,26 @@ internal fun FeedCard(
                 emphasis = emphasis,
                 scale = if (votingDirection == null) labelScale(distance) else 1f,
                 progress = reveal,
-                modifier = Modifier.fillMaxSize().padding(contentPadding).zIndex(1f),
+                modifier = Modifier.fillMaxSize().padding(contentPadding).zIndex(2f),
+            )
+        }
+
+        // 카드 대신 손가락을 따라가는 작은 사각형. 글자 없이 카드 색만 보이고, 강조된 방향에서는 방향 색이 됩니다 (PRD 5.4).
+        if (collapse > 0f) {
+            Box(
+                Modifier.align(Alignment.Center).offset(y = layout.centerShift)
+                    .zIndex(1f)
+                    .size(Sizes.dragToken)
+                    .graphicsLayer {
+                        translationX = offset.x.dp.toPx()
+                        translationY = offset.y.dp.toPx()
+                        rotationZ = CardDimens.tokenRestAngle + tiltDegrees(offset.x)
+                        val grow = lerp(CardDimens.tokenStartScale, 1f, collapse)
+                        scaleX = grow
+                        scaleY = grow
+                        alpha = collapse
+                    }
+                    .background(tokenColor, RoundedCornerShape(percent = CardDimens.tokenCornerPercent)),
             )
         }
     }
@@ -286,7 +309,7 @@ internal fun FeedCard(
 private fun CardFront(question: Question, votingDirection: Direction?) {
     Box(
         Modifier.fillMaxSize()
-            .background(CardGradients.of(question.id))
+            .background(CardColors.of(question.id))
             .padding(horizontal = Spacing.large, vertical = Spacing.medium),
     ) {
         Column(
@@ -296,35 +319,35 @@ private fun CardFront(question: Question, votingDirection: Direction?) {
             Text(
                 text = question.interests.joinToString("  ·  "),
                 style = MaterialTheme.typography.labelLarge,
-                color = CardGradients.content.copy(alpha = CardGradients.secondaryAlpha),
+                color = CardColors.content.copy(alpha = CardColors.secondaryAlpha),
             )
             Text(
                 text = question.title,
                 style = titleStyleFor(question.title),
-                color = CardGradients.content,
+                color = CardColors.content,
             )
         }
         if (votingDirection != null) {
             CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.TopEnd).size(Sizes.progress),
-                color = CardGradients.content,
+                color = CardColors.content,
                 strokeWidth = Sizes.progressStroke,
             )
         }
     }
 }
 
-/** 낮은 카드에 80자 제목까지 들어가도록, 짧은 제목은 크게 긴 제목은 작게 씁니다. */
+/** 낮은 카드에 80자 제목까지 들어가도록, 짧은 제목은 크게 긴 제목은 작게 씁니다. 글꼴은 세리프 [CardTitleFamily]입니다. */
 @Composable
 private fun titleStyleFor(title: String): TextStyle = when {
     title.length <= 14 -> MaterialTheme.typography.headlineMedium
     title.length <= 28 -> MaterialTheme.typography.headlineSmall
     title.length <= 45 -> MaterialTheme.typography.titleLarge
     else -> MaterialTheme.typography.titleMedium
-}
+}.copy(fontFamily = CardTitleFamily, fontWeight = FontWeight.Bold, letterSpacing = TextUnit.Unspecified)
 
 /**
- * 지금 카드 위(이전)나 아래(다음)에 일직선으로 늘어놓는 작은 회색 자리 표시 카드 (PRD 5.2).
+ * 지금 카드 위(이전)나 아래(다음)에 일직선으로 늘어놓는 작은 자리 표시 카드. 바탕 없이 가는 테두리만 그립니다 (PRD 5.2).
  * [step]은 지금 카드에서 몇 장 떨어졌는지입니다. 음수는 위(이전), 양수는 아래(다음)입니다. 눈에 띄지 않게 내용 없이 둡니다.
  */
 @Composable
@@ -338,7 +361,7 @@ internal fun PeekCard(layout: CardLayout, step: Int, modifier: Modifier = Modifi
                 scaleX = CardDimens.peekScale
                 scaleY = CardDimens.peekScale
             }
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.extraLarge),
+            .border(Sizes.border, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.extraLarge),
     )
 }
 

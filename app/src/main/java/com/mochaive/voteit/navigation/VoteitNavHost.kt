@@ -25,10 +25,10 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.mochaive.voteit.R
-import com.mochaive.voteit.core.designsystem.component.FloatingTabBar
+import com.mochaive.voteit.core.designsystem.component.VoteitTabBar
 import com.mochaive.voteit.core.designsystem.component.LocalShowSnackbar
 import com.mochaive.voteit.core.designsystem.component.TabItem
-import com.mochaive.voteit.core.designsystem.theme.ScrimAlpha
+import com.mochaive.voteit.core.designsystem.theme.FocusFadeAlpha
 import com.mochaive.voteit.feature.feed.FeedScreen
 import com.mochaive.voteit.feature.login.LoginScreen
 import com.mochaive.voteit.feature.profile.ProfileScreen
@@ -56,10 +56,9 @@ fun VoteitNavHost(startRoute: NavKey) {
     val showTabs = currentRoute is Routes.Feed || currentRoute == Routes.Question || currentRoute == Routes.Profile
     val postedMessage = stringResource(R.string.question_posted)
     // Feed 드래그 중 하단 탭도 함께 흐리게 합니다 (PRD 5.4). Feed가 아닌 화면에서는 늘 풉니다.
-    // 어두운 막은 Feed가 하단 탭 뒤까지 덮으므로, 탭은 아이콘과 글자만 흐리게 합니다.
     var feedDim by remember { mutableStateOf(false) }
     val tabDim by animateFloatAsState(
-        if (feedDim && currentRoute is Routes.Feed) ScrimAlpha else 0f,
+        if (feedDim && currentRoute is Routes.Feed) FocusFadeAlpha else 0f,
         label = "하단 탭 흐리게",
     )
 
@@ -75,8 +74,7 @@ fun VoteitNavHost(startRoute: NavKey) {
             snackbarHost = { SnackbarHost(hostState) },
             bottomBar = {
                 if (showTabs) {
-                    // 화면 아래에 떠 있는 알약 모양 하단 탭. Feed의 카드 목록이 탭 뒤로 이어집니다 (PRD 5.2, 10.1).
-                    FloatingTabBar(
+                    VoteitTabBar(
                         items = tabs.map { (route, icon, label) ->
                             TabItem(
                                 icon = icon,

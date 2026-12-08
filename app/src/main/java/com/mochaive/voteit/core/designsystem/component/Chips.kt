@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -51,7 +50,7 @@ fun InterestChip(
                     modifier = Modifier.size(Sizes.icon),
                 )
             },
-            shape = CircleShape,
+            shape = MaterialTheme.shapes.small,
             colors = FilterChipDefaults.filterChipColors(
                 labelColor = MaterialTheme.colorScheme.onSurface,
                 iconColor = MaterialTheme.colorScheme.onSurface,
@@ -103,7 +102,7 @@ fun DirectionChip(
             label = { Text(label) },
             modifier = modifier,
             leadingIcon = icon,
-            shape = CircleShape,
+            shape = MaterialTheme.shapes.small,
             colors = FilterChipDefaults.filterChipColors(
                 labelColor = MaterialTheme.colorScheme.onSurface,
                 iconColor = color,
@@ -128,7 +127,7 @@ fun DirectionChip(
 /** 누를 수 없는 알약 모양 태그. */
 @Composable
 private fun Pill(color: Color, contentColor: Color, modifier: Modifier, content: @Composable () -> Unit) {
-    Surface(modifier = modifier, shape = CircleShape, color = color, contentColor = contentColor) {
+    Surface(modifier = modifier, shape = MaterialTheme.shapes.small, color = color, contentColor = contentColor) {
         Row(
             modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.extraSmall),
             horizontalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
