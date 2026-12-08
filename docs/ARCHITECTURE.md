@@ -64,7 +64,7 @@
 | `sdk.dir` | Android SDK 경로 | Android Studio가 만들어 줍니다 |
 | `supabase.url` | Supabase 프로젝트 URL | 빈 값. 모두 Fake이면 문제없습니다 |
 | `supabase.anonKey` | anon key | 빈 값. 모두 Fake이면 문제없습니다 |
-| `voteit.real` | 실제 구현을 쓸 Repository 목록 (쉼표 구분) | 빈 값 = 모두 Fake |
+| `voteit.real` | 실제 구현을 쓸 Repository 목록 (쉼표 구분) | 키가 없으면 모두 실제 구현. `voteit.real=`(빈 값)이면 모두 Fake |
 
 ```properties
 sdk.dir=/Users/<you>/Library/Android/sdk
@@ -85,7 +85,25 @@ voteit.real=auth,feed
 - PR을 올리기 전에 이 명령이 통과해야 합니다 ([AGENTS.md 6장](../AGENTS.md#6-검증)).
 - CI도 같은 명령을 실행합니다. CI에는 Supabase 키가 없습니다.
 
-### 2.3 주의
+### 2.3 로컬 Supabase로 테스트 (Android Studio 없이)
+
+Mac 한 대에서 로컬 Supabase와 에뮬레이터로 실제 데이터 흐름을 확인하는 최소 구성입니다. 원격 DB는 건드리지 않습니다.
+
+| 준비물 | 설치 |
+|---|---|
+| Docker | colima 등 Docker 엔진 |
+| Supabase CLI | `brew install supabase/tap/supabase` |
+| JDK 17 | `brew install openjdk@17`, `JAVA_HOME`을 그 경로로 지정 |
+| Android SDK | `brew install --cask android-commandlinetools` 뒤 `sdkmanager`로 `platform-tools`, `platforms;android-37.0`, `build-tools;37.0.0`, `emulator`, `system-images;android-35;google_apis;arm64-v8a` |
+
+1. `VOTEIT_DEMO_PASSWORD=<로컬용 비밀번호> scripts/local-supabase.sh`를 실행합니다. 꼭 필요한 컨테이너만 띄우고, 빈 DB에서 `supabase test db`를 돌린 뒤 seed를 넣습니다. 마지막에 `local.properties`에 넣을 값을 출력합니다.
+2. 출력된 값을 `local.properties`에 넣습니다. 에뮬레이터는 호스트를 `10.0.2.2`로 봅니다. debug 빌드만 이 주소로 HTTP 연결을 허용합니다 (`app/src/debug/res/xml/network_security_config.xml`).
+3. 에뮬레이터를 띄우고 `./gradlew installDebug`로 설치합니다. 시연 계정(`demo1@voteit.app`, `demo2@voteit.app`)의 비밀번호는 1번에서 정한 값입니다.
+4. 데이터 연결 테스트는 1번이 출력한 명령으로 실행합니다 (8장).
+
+- DB 테스트(`supabase/tests`)는 seed가 없는 DB를 전제로 합니다. seed를 넣은 뒤에 돌리면 일부가 실패합니다. 스크립트는 테스트를 먼저 돌립니다.
+
+### 2.4 주의
 
 - AGP 9는 Kotlin을 내장합니다. 모듈에 `org.jetbrains.kotlin.android` 플러그인을 적용하지 않습니다.
 - Kotlin 버전은 루트 `build.gradle.kts`의 `buildscript` classpath(`libs.kotlin.gradle.plugin`)로 정합니다. compose·serialization 플러그인도 같은 버전을 씁니다.
@@ -287,7 +305,10 @@ fun ResultScreen(
 | ViewModel | 불러오기 성공·실패, 저장 실패 처리 등 상태 변화 | `test/.../feature/<screen>/XxxViewModelTest.kt` | JUnit, `kotlinx-coroutines-test`, Fake Repository |
 | 제스처 판정 | 방향 판정, 임계 거리 (#4) | `test/.../feature/feed/card/` | JUnit |
 | 화면 상호작용 | 필요할 때만 (아직 없음) | `app/src/androidTest/` | Compose UI Test |
+| 데이터 연결 | `SupabaseXxxRepository`가 실제 DB와 PRD대로 주고받는지 | `test/.../integration/` | JUnit, 로컬 Supabase (2.3) |
+| DB 함수·권한 | RPC, RLS, 제약 | `supabase/tests/` | pgTAP (`supabase test db`) |
 
 - ViewModel 테스트는 `Dispatchers.setMain(UnconfinedTestDispatcher())`로 `viewModelScope`를 테스트 디스패처에서 실행합니다. 예시는 `FeedViewModelTest.kt`입니다.
 - 실패를 확인할 때는 Fake를 감싼 객체로 한 함수만 바꿉니다 (예: `object : FeedRepository by FakeFeedRepository() { override suspend fun skip(…) = throw IOException() }`).
-- 실행 명령은 2.2와 같습니다.
+- 실행 명령은 2.2와 같습니다. 데이터 연결 테스트는 기본 실행에서 빠집니다. CI에는 Supabase가 없기 때문입니다.
+- 데이터 연결 테스트 실행: `SUPABASE_TEST_URL=http://127.0.0.1:54321 SUPABASE_TEST_ANON_KEY=<anon key> ./gradlew testDebugUnitTest -Pvoteit.integration`
