@@ -5,13 +5,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -22,7 +19,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.stringResource
@@ -33,8 +29,7 @@ import com.mochaive.voteit.core.designsystem.component.EmptyView
 import com.mochaive.voteit.core.designsystem.component.ErrorView
 import com.mochaive.voteit.core.designsystem.component.LoadingView
 import com.mochaive.voteit.core.designsystem.component.LocalShowSnackbar
-import com.mochaive.voteit.core.designsystem.theme.Sizes
-import com.mochaive.voteit.core.designsystem.theme.Spacing
+import com.mochaive.voteit.core.designsystem.component.VoteitTopBar
 import com.mochaive.voteit.core.model.Question
 import com.mochaive.voteit.feature.feed.card.FeedCard
 import com.mochaive.voteit.feature.feed.card.rememberDirectionGuide
@@ -67,17 +62,10 @@ fun FeedScreen(
     }
 
     Column(Modifier.fillMaxSize().then(guide.touchModifier())) {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(Sizes.button).padding(horizontal = Spacing.medium),
-        ) {
-            Text(
-                stringResource(R.string.feed_title),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.align(Alignment.CenterStart),
-            )
-            if (front != null) {
+        VoteitTopBar(
+            title = stringResource(R.string.feed_title),
+            action = front?.let { front -> {
                 TextButton(
-                    modifier = Modifier.align(Alignment.CenterEnd),
                     enabled = skipping == null && state.votingDirection == null,
                     onClick = {
                         val latest = viewModel.uiState.value
@@ -88,8 +76,8 @@ fun FeedScreen(
                         }
                     },
                 ) { Text(stringResource(R.string.feed_skip)) }
-            }
-        }
+            } },
+        )
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
             when {
                 skipping == null && state.isLoading -> LoadingView()

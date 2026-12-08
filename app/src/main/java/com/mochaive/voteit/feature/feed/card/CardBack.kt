@@ -5,7 +5,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -28,14 +26,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.mochaive.voteit.R
 import com.mochaive.voteit.core.designsystem.component.ErrorView
+import com.mochaive.voteit.core.designsystem.component.RatioBar
 import com.mochaive.voteit.core.designsystem.component.VoteitOutlinedButton
 import com.mochaive.voteit.core.designsystem.theme.DirectionColors
 import com.mochaive.voteit.core.designsystem.theme.DirectionIcons
@@ -157,7 +154,6 @@ private fun ResultSummary(
 @Composable
 private fun ResultRow(option: Option, myChoice: Boolean, percent: Int?, fraction: () -> Float) {
     val color = DirectionColors.of(option.direction)
-    val track = MaterialTheme.colorScheme.surfaceVariant
     val border = if (myChoice) Modifier.border(Sizes.border, color, MaterialTheme.shapes.small) else Modifier
     Column(
         modifier = Modifier.fillMaxWidth().then(border).padding(Spacing.extraSmall),
@@ -183,11 +179,6 @@ private fun ResultRow(option: Option, myChoice: Boolean, percent: Int?, fraction
                 Text(stringResource(R.string.feed_percentage, percent), style = MaterialTheme.typography.labelLarge)
             }
         }
-        Canvas(Modifier.fillMaxWidth().height(Spacing.small)) {
-            val radius = CornerRadius(size.height / 2f)
-            drawRoundRect(track, cornerRadius = radius)
-            val width = size.width * fraction().coerceIn(0f, 1f)
-            if (width > 0f) drawRoundRect(color, size = Size(width, size.height), cornerRadius = radius)
-        }
+        RatioBar(color = color, fraction = fraction)
     }
 }

@@ -45,6 +45,7 @@ import com.mochaive.voteit.core.designsystem.component.InterestSelector
 import com.mochaive.voteit.core.designsystem.component.LoadingView
 import com.mochaive.voteit.core.designsystem.component.LocalShowSnackbar
 import com.mochaive.voteit.core.designsystem.component.VoteitButton
+import com.mochaive.voteit.core.designsystem.component.VoteitTopBar
 import com.mochaive.voteit.core.designsystem.theme.Spacing
 import com.mochaive.voteit.core.designsystem.theme.VoteitTheme
 import com.mochaive.voteit.core.model.Direction
@@ -119,16 +120,14 @@ private fun ProfileContent(
     onSignOut: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = Spacing.medium, end = Spacing.small, top = Spacing.small),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.profile_title), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = onSignOut, enabled = !state.isSigningOut) {
-                Text(stringResource(R.string.profile_sign_out))
-            }
-        }
+        VoteitTopBar(
+            title = stringResource(R.string.profile_title),
+            action = {
+                TextButton(onClick = onSignOut, enabled = !state.isSigningOut) {
+                    Text(stringResource(R.string.profile_sign_out))
+                }
+            },
+        )
         when {
             state.isLoading -> LoadingView()
             state.isError -> ErrorView(onRetry = onRetry)
@@ -139,6 +138,8 @@ private fun ProfileContent(
                         Tab(
                             selected = tab == state.selectedTab,
                             onClick = { onSelectTab(tab) },
+                            selectedContentColor = MaterialTheme.colorScheme.primary,
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             text = { Text(stringResource(tab.labelRes())) },
                         )
                     }
