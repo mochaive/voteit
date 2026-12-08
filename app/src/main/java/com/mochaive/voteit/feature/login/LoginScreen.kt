@@ -62,7 +62,7 @@ private fun LoginContent(
             .fillMaxSize()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(Spacing.large),
+            .padding(horizontal = Spacing.medium, vertical = Spacing.large),
         verticalArrangement = Arrangement.spacedBy(Spacing.medium, Alignment.CenterVertically),
     ) {
         Column(
