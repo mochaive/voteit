@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="opinion_write">의견 쓰기</string>
+    <string name="opinion_placeholder">생각을 자유롭게 남겨 주세요</string>
+    <string name="opinion_length">%1$d/%2$d</string>
+    <string name="opinion_anonymous_toggle">익명으로 남기기</string>
+    <string name="opinion_submit">남기기</string>
+    <string name="opinion_posted">의견을 남겼어요</string>
+    <string name="opinion_post_failed">의견을 남기지 못했어요. 다시 시도해 주세요</string>
+    <string name="opinion_discard_title">작성 중인 의견을 버릴까요?</string>
+    <string name="opinion_keep_writing">계속 쓰기</string>
+    <string name="opinion_discard">버리기</string>
+    <string name="opinion_anonymous">익명</string>
+    <string name="opinion_empty">아직 의견이 없어요</string>
 </resources>
