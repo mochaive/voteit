@@ -250,7 +250,11 @@ internal fun FeedCard(
     }
 
     if (showOpinion) {
-        OpinionSheet(question = question, onDismiss = { showOpinion = false })
+        OpinionSheet(
+            question = question,
+            onDismiss = { showOpinion = false },
+            myOptionId = back?.let { card -> question.options.firstOrNull { it.direction == card.direction }?.id },
+        )
     }
 }
 

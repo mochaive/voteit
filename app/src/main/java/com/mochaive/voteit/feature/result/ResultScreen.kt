@@ -71,9 +71,14 @@ fun ResultScreen(
         onWriteOpinion = { showOpinion = true },
         opinionList = { modifier -> OpinionList(questionId = questionId, modifier = modifier) },
     )
-    val question = (state.access as? ResultAccess.Visible)?.result?.question
-    if (showOpinion && question != null) {
-        OpinionSheet(question = question, onDismiss = { showOpinion = false })
+    val visible = (state.access as? ResultAccess.Visible)?.result
+    if (showOpinion && visible != null) {
+        OpinionSheet(
+            question = visible.question,
+            onDismiss = { showOpinion = false },
+            myOptionId = visible.myOptionId,
+            onPosted = viewModel::refresh,
+        )
     }
 }
 

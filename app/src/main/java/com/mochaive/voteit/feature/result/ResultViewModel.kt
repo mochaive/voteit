@@ -47,6 +47,19 @@ class ResultViewModel(
         }
     }
 
+    /** 의견을 남긴 뒤 의견 수를 다시 받습니다. 화면은 로딩으로 바꾸지 않고, 실패하면 지금 화면을 그대로 둡니다. */
+    fun refresh() {
+        viewModelScope.launch {
+            try {
+                val access = resultRepository.getResult(questionId)
+                _uiState.update { it.copy(access = access) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     companion object {
         fun factory(questionId: String) = viewModelFactory {
             initializer {
