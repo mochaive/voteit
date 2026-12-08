@@ -40,6 +40,12 @@ fun dragDistance(dx: Float, dy: Float): Float = max(abs(dx), abs(dy))
 /** 가로 이동 0~[THRESHOLD_DP]에 비례해 0~[MAX_TILT_DEGREES]°. 그 이상은 최대 각도로 고정합니다. 부호는 dx를 따릅니다. */
 fun tiltDegrees(dx: Float): Float = (dx / THRESHOLD_DP).coerceIn(-1f, 1f) * MAX_TILT_DEGREES
 
+/**
+ * 세로 이동 0~[THRESHOLD_DP]에 비례해 카드를 앞뒤로 0~[MAX_TILT_DEGREES]° 눕힙니다(X축). 그 이상은 최대 각도로 고정합니다.
+ * 위로 끌면(dy < 0) 카드 윗변이 화면 안쪽으로 들어가도록 양수 각도를 돌려줍니다.
+ */
+fun tiltXDegrees(dy: Float): Float = (-dy / THRESHOLD_DP).coerceIn(-1f, 1f) * MAX_TILT_DEGREES
+
 /** [HIGHLIGHT_START_DP] 이상이면 강조합니다. */
 fun isHighlighted(distance: Float): Boolean = distance >= HIGHLIGHT_START_DP
 

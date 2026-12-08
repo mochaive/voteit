@@ -31,6 +31,9 @@ internal class DirectionGuide {
 
     val offset: Offset get() = if (running && !stopped) motion.value else Offset.Zero
 
+    /** 안내가 움직이는 중인지. 이동안 선택지를 보여 줍니다 (PRD 5.6). */
+    val playing: Boolean get() = running && !stopped
+
     suspend fun play(question: Question) {
         running = true
         try {

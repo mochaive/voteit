@@ -35,10 +35,12 @@ data class VotedCard(val question: Question, val direction: Direction, val resul
 
 enum class FeedSnackbar { ERROR, NOT_FOUND }
 
+/** 피드 목록의 한 장. [voted]가 있으면 뒷면(결과)을 보여 줍니다. */
+data class FeedItem(val question: Question, val voted: VotedCard? = null)
+
 data class FeedUiState(
-    val questions: List<Question> = emptyList(),
-    val voted: List<VotedCard> = emptyList(),
-    val position: Int? = null,
+    val items: List<FeedItem> = emptyList(),
+    val index: Int = 0,
     val votingDirection: Direction? = null,
     val isLoading: Boolean = true,
     val isLoadingMore: Boolean = false,
@@ -46,9 +48,11 @@ data class FeedUiState(
     val isError: Boolean = false,
     val snackbar: FeedSnackbar? = null,
 ) {
-    val currentBack: VotedCard? get() = position?.let(voted::getOrNull)
-    val currentFront: Question? get() = if (position == null) questions.firstOrNull() else null
-    val canGoPrevious: Boolean get() = (position ?: 0) > 0
+    val current: FeedItem? get() = items.getOrNull(index)
+    val currentFront: Question? get() = current?.takeIf { it.voted == null }?.question
+    val currentBack: VotedCard? get() = current?.voted
+    val hasPrevious: Boolean get() = index > 0 && current != null
+    val hasNext: Boolean get() = current != null && index < items.lastIndex
 }
 
 class FeedViewModel(
@@ -62,44 +66,33 @@ class FeedViewModel(
     private var hasLoaded = false
     private var endReached = false
     private var prefetchFailed = false
-    private val inFlightSkips = mutableSetOf<String>()
+    private val skippedIds = mutableSetOf<String>()
 
-    init { loadFirstPage(focusQuestionId) }
+    init { loadFirstPage() }
 
-    private fun loadFirstPage(focus: String?, refreshing: Boolean = false) {
-        endReached = false
-        prefetchFailed = false
-        _uiState.update {
-            it.copy(
-                questions = emptyList(),
-                position = null,
-                isLoading = !refreshing,
-                isRefreshing = refreshing,
-                isError = false,
-                snackbar = null,
-            )
-        }
+    private fun loadFirstPage() {
+        _uiState.update { it.copy(isLoading = true, isError = false) }
         viewModelScope.launch {
             val questions = try {
-                // 새로 고침 직전에 건너뛴 질문이 아직 저장 중이면 다시 들어오지 않게 뺍니다 (PRD 5.3).
-                feedRepository.getFeed(PAGE_SIZE, inFlightSkips.toList(), focus)
+                feedRepository.getFeed(PAGE_SIZE, emptyList(), focusQuestionId)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                _uiState.update { it.copy(isLoading = false, isRefreshing = false, isError = true) }
+                _uiState.update { it.copy(isLoading = false, isError = true) }
                 return@launch
             }
             hasLoaded = true
             endReached = questions.isEmpty()
             _uiState.update {
                 it.copy(
-                    questions = questions,
+                    items = questions.map { question -> FeedItem(question) },
                     isLoading = false,
-                    isRefreshing = false,
-                    snackbar = FeedSnackbar.NOT_FOUND.takeIf { focus != null && questions.firstOrNull()?.id != focus },
+                    snackbar = FeedSnackbar.NOT_FOUND.takeIf {
+                        focusQuestionId != null && questions.firstOrNull()?.id != focusQuestionId
+                    },
                 )
             }
-            loadMore()
+            prefetch()
         }
     }
 
@@ -120,47 +113,45 @@ class FeedViewModel(
             }
             _uiState.update {
                 it.copy(
-                    questions = it.questions.drop(1),
-                    voted = it.voted + VotedCard(question, direction, CardResult.Loading),
-                    position = it.voted.size,
+                    items = it.items.toMutableList().apply {
+                        this[state.index] = FeedItem(question, VotedCard(question, direction, CardResult.Loading))
+                    },
                     votingDirection = null,
                 )
             }
             loadResult(question.id)
-            loadMore()
+            if (!prefetchFailed) prefetch()
         }
-    }
-
-    fun skip() {
-        val state = _uiState.value
-        if (state.votingDirection != null) return
-        val question = state.currentFront ?: return
-        inFlightSkips.add(question.id)
-        _uiState.update { it.copy(questions = it.questions.drop(1)) }
-        viewModelScope.launch {
-            try {
-                feedRepository.skip(question.id)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                // PRD 5.8: 저장 실패를 알리지 않고 다음 질문을 보여 줍니다.
-            } finally {
-                inFlightSkips.remove(question.id)
-            }
-        }
-        loadMore()
     }
 
     fun next() {
         val state = _uiState.value
-        val position = state.position ?: return
-        _uiState.update { it.copy(position = (position + 1).takeIf { index -> index < state.voted.size }) }
-        loadMore()
+        val current = state.current ?: return
+        if (state.votingDirection != null) return
+        val shouldSaveSkip = current.voted == null && skippedIds.add(current.question.id)
+        val index = state.index + 1
+        val endError = prefetchFailed && index == state.items.size
+        _uiState.update { it.copy(index = index, isError = endError) }
+        if (shouldSaveSkip) saveSkip(current.question.id)
+        if (!endError) prefetch()
+    }
+
+    private fun saveSkip(questionId: String) {
+        viewModelScope.launch {
+            try {
+                feedRepository.skip(questionId)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                // PRD 5.8: 건너뛰기 저장 실패는 알리지 않습니다.
+            }
+        }
     }
 
     fun previous() {
-        val position = _uiState.value.position ?: return
-        if (position > 0) _uiState.update { it.copy(position = position - 1) }
+        val state = _uiState.value
+        if (state.votingDirection != null || !state.hasPrevious) return
+        _uiState.update { it.copy(index = it.index - 1) }
     }
 
     fun retryResult() {
@@ -188,30 +179,31 @@ class FeedViewModel(
 
     private fun updateResult(questionId: String, result: CardResult) {
         _uiState.update { state ->
-            val index = state.voted.indexOfFirst { it.question.id == questionId }
-            if (index < 0) state
-            else state.copy(voted = state.voted.toMutableList().apply {
-                this[index] = this[index].copy(result = result)
+            val index = state.items.indexOfFirst { it.question.id == questionId }
+            val item = state.items.getOrNull(index)
+            val voted = item?.voted
+            if (item == null || voted == null) state
+            else state.copy(items = state.items.toMutableList().apply {
+                this[index] = item.copy(voted = voted.copy(result = result))
             })
         }
     }
 
-    private fun loadMore(retrying: Boolean = false) {
+    private fun prefetch() {
         val state = _uiState.value
-        if (endReached || state.isLoadingMore || state.questions.size > PREFETCH_REMAINING) return
-        if (prefetchFailed && !retrying && state.position == null && state.questions.isEmpty()) {
-            _uiState.update { it.copy(isError = true) }
-            return
-        }
-        val exclude = buildList(state.questions.size + state.voted.size + inFlightSkips.size) {
-            state.questions.mapTo(this) { it.id }
-            state.voted.mapTo(this) { it.question.id }
-            addAll(inFlightSkips)
-        }
-        _uiState.update { it.copy(isLoadingMore = true, isError = false) }
+        if (endReached || state.isLoadingMore || state.isRefreshing ||
+            state.items.size - state.index > PREFETCH_REMAINING
+        ) return
+        loadMore()
+    }
+
+    private fun loadMore(refreshing: Boolean = false) {
+        prefetchFailed = false
+        val excludeIds = _uiState.value.items.map { it.question.id }
+        _uiState.update { it.copy(isLoadingMore = !refreshing, isRefreshing = refreshing, isError = false) }
         viewModelScope.launch {
             val questions = try {
-                feedRepository.getFeed(PAGE_SIZE, exclude, null)
+                feedRepository.getFeed(PAGE_SIZE, excludeIds, null)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
@@ -219,31 +211,34 @@ class FeedViewModel(
                 _uiState.update {
                     it.copy(
                         isLoadingMore = false,
-                        isError = it.position == null && it.questions.isEmpty(),
+                        isRefreshing = false,
+                        isError = it.current == null,
                         snackbar = FeedSnackbar.ERROR,
                     )
                 }
                 return@launch
             }
             endReached = questions.isEmpty()
-            prefetchFailed = false
-            _uiState.update {
-                it.copy(questions = if (endReached) it.questions else it.questions + questions, isLoadingMore = false)
+            _uiState.update { state ->
+                val items = if (endReached) state.items else buildList(state.items.size + questions.size) {
+                    addAll(state.items)
+                    questions.mapTo(this) { FeedItem(it) }
+                }
+                state.copy(items = items, isLoadingMore = false, isRefreshing = false)
             }
         }
     }
 
     fun retry() {
         if (!_uiState.value.isError) return
-        if (hasLoaded) loadMore(retrying = true) else loadFirstPage(focusQuestionId)
+        if (hasLoaded) loadMore() else loadFirstPage()
     }
 
     fun refresh() {
         val state = _uiState.value
-        if (state.position != null || state.questions.isNotEmpty() ||
-            state.isLoading || state.isLoadingMore || state.isRefreshing || state.isError
-        ) return
-        loadFirstPage(focus = null, refreshing = true)
+        if (!hasLoaded || state.current != null || state.isLoadingMore || state.isRefreshing) return
+        endReached = false
+        loadMore(refreshing = true)
     }
 
     fun snackbarShown() {

@@ -10,6 +10,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -110,25 +112,45 @@ private val Pretendard = FontFamily(
     Font(R.font.pretendard_extrabold, FontWeight.ExtraBold),
 )
 
-private fun style(size: Int, lineHeight: Int, weight: FontWeight, letterSpacing: Double = 0.0) = TextStyle(
+// 한국어가 낱말 중간에서 줄바꿈되지 않게 어절(Phrase) 단위로 줄을 바꿉니다.
+// 어절 단위 줄바꿈은 글자의 언어가 한국어일 때만 적용되므로, 기기 언어와 상관없이 글자 언어를 한국어로 둡니다.
+// 제목은 줄 길이를 고르게 맞추는 Heading, 본문·라벨은 Paragraph 전략에 어절 단위를 더해 씁니다.
+// Android 13 미만에서는 시스템이 이 설정을 무시하고 기본 줄바꿈을 씁니다.
+private val KoreanText = LocaleList("ko-KR")
+
+private val BodyLineBreak = LineBreak(
+    strategy = LineBreak.Strategy.HighQuality,
+    strictness = LineBreak.Strictness.Strict,
+    wordBreak = LineBreak.WordBreak.Phrase,
+)
+
+private fun style(
+    size: Int,
+    lineHeight: Int,
+    weight: FontWeight,
+    letterSpacing: Double = 0.0,
+    lineBreak: LineBreak = BodyLineBreak,
+) = TextStyle(
     fontFamily = Pretendard,
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = lineHeight.sp,
     letterSpacing = letterSpacing.sp,
+    lineBreak = lineBreak,
+    localeList = KoreanText,
 )
 
 // 제목은 아주 굵고 자간을 좁게, 본문은 보통 굵기, 버튼·칩 라벨은 굵게 합니다.
 private val VoteitTypography = Typography(
-    displayLarge = style(57, 64, FontWeight.ExtraBold, -1.0),
-    displayMedium = style(45, 52, FontWeight.ExtraBold, -0.8),
-    displaySmall = style(36, 44, FontWeight.ExtraBold, -0.6),
-    headlineLarge = style(32, 40, FontWeight.ExtraBold, -0.5),
-    headlineMedium = style(28, 36, FontWeight.ExtraBold, -0.5),
-    headlineSmall = style(24, 32, FontWeight.ExtraBold, -0.3),
-    titleLarge = style(20, 28, FontWeight.Bold, -0.2),
-    titleMedium = style(17, 24, FontWeight.Bold),
-    titleSmall = style(15, 20, FontWeight.Bold),
+    displayLarge = style(57, 64, FontWeight.ExtraBold, -1.0, LineBreak.Heading),
+    displayMedium = style(45, 52, FontWeight.ExtraBold, -0.8, LineBreak.Heading),
+    displaySmall = style(36, 44, FontWeight.ExtraBold, -0.6, LineBreak.Heading),
+    headlineLarge = style(32, 40, FontWeight.ExtraBold, -0.5, LineBreak.Heading),
+    headlineMedium = style(28, 36, FontWeight.ExtraBold, -0.5, LineBreak.Heading),
+    headlineSmall = style(24, 32, FontWeight.ExtraBold, -0.3, LineBreak.Heading),
+    titleLarge = style(20, 28, FontWeight.Bold, -0.2, LineBreak.Heading),
+    titleMedium = style(17, 24, FontWeight.Bold, lineBreak = LineBreak.Heading),
+    titleSmall = style(15, 20, FontWeight.Bold, lineBreak = LineBreak.Heading),
     bodyLarge = style(16, 24, FontWeight.Normal),
     bodyMedium = style(15, 22, FontWeight.Normal),
     bodySmall = style(13, 18, FontWeight.Normal),
@@ -145,6 +167,9 @@ private val VoteitShapes = Shapes(
     large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
+
+/** 화면 전체를 어둡게 덮을 때의 `colorScheme.scrim` 투명도. 피드 드래그 중 선택지 표시(PRD 5.4)에서 씁니다. */
+const val ScrimAlpha = 0.6f
 
 @Composable
 fun VoteitTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {

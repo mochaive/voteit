@@ -6,19 +6,19 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,8 +32,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.text.style.TextOverflow
 import com.mochaive.voteit.R
 import com.mochaive.voteit.core.designsystem.component.ErrorView
 import com.mochaive.voteit.core.designsystem.component.VoteitOutlinedButton
@@ -98,57 +98,42 @@ private fun ResultSummary(
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(Spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            stringResource(R.string.feed_result),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
-        )
-        val participants = result?.participantCount ?: 0
-        options.forEachIndexed { index, option ->
-            val count = counts[option.id] ?: 0
-            val ratio = if (participants > 0) count.toDouble() / participants else 0.0
-            val percent = if (participants > 0) Math.round(count * 100.0 / participants).toInt() else 0
-            val phaseOffset = index.toDouble() / options.size
-            ResultRow(
-                option = option,
-                myChoice = result?.myOptionId == option.id,
-                percent = result?.let { Math.round(percent.toDouble() * reveal.value).toInt() },
-                fraction = {
-                    val progress = reveal.value
-                    if (progress >= 1f) {
-                        ratio.toFloat()
-                    } else {
-                        val wave = if (hadWave) {
-                            0.48f + 0.3f * sin((wavePhase - phaseOffset) * (2.0 * PI)).toFloat()
-                        } else 0f
-                        wave + (ratio.toFloat() - wave) * progress
-                    }
-                },
-            )
-        }
-        if (result != null) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.medium, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
-            ) {
-                Text(
-                    stringResource(R.string.feed_participants, result.participantCount),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Text(
-                    stringResource(R.string.feed_opinions, result.opinionCount),
-                    style = MaterialTheme.typography.bodySmall,
+    // PRD 5.7: 앞면과 같은 크기라서 선택지별 비율과 "자세히 보기"만 둡니다. 참여 수·의견 수는 Result에서 봅니다.
+    // 버튼을 먼저 배치하고 남은 높이를 결과 영역에 줍니다. 선택지 4개여도 버튼은 잘리지 않습니다.
+    Column(Modifier.fillMaxSize().padding(Spacing.small)) {
+        Column(
+            modifier = Modifier.weight(1f).clipToBounds(),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            val participants = result?.participantCount ?: 0
+            options.forEachIndexed { index, option ->
+                val count = counts[option.id] ?: 0
+                val ratio = if (participants > 0) count.toDouble() / participants else 0.0
+                val percent = if (participants > 0) Math.round(count * 100.0 / participants).toInt() else 0
+                val phaseOffset = index.toDouble() / options.size
+                ResultRow(
+                    option = option,
+                    myChoice = result?.myOptionId == option.id,
+                    percent = result?.let { Math.round(percent.toDouble() * reveal.value).toInt() },
+                    fraction = {
+                        val progress = reveal.value
+                        if (progress >= 1f) {
+                            ratio.toFloat()
+                        } else {
+                            val wave = if (hadWave) {
+                                0.48f + 0.3f * sin((wavePhase - phaseOffset) * (2.0 * PI)).toFloat()
+                            } else 0f
+                            wave + (ratio.toFloat() - wave) * progress
+                        }
+                    },
                 )
             }
         }
+        // 낮은 카드에 선택지 4개와 버튼이 함께 들어가도록 보조 버튼(알약 테두리)을 씁니다.
         VoteitOutlinedButton(
             text = stringResource(R.string.feed_details),
             onClick = onOpenResult,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
             enabled = interactive,
         )
     }
@@ -158,13 +143,13 @@ private fun ResultSummary(
 private fun ResultRow(option: Option, myChoice: Boolean, percent: Int?, fraction: () -> Float) {
     val color = DirectionColors.of(option.direction)
     val track = MaterialTheme.colorScheme.surfaceVariant
-    val border = if (myChoice) Modifier.border(Sizes.border, color, MaterialTheme.shapes.small) else Modifier
     Column(
-        modifier = Modifier.fillMaxWidth().then(border).padding(Spacing.extraSmall),
+        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = Spacing.medium, vertical = Spacing.extraSmall),
         verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -173,14 +158,31 @@ private fun ResultRow(option: Option, myChoice: Boolean, percent: Int?, fraction
                 tint = color,
                 modifier = Modifier.size(Sizes.icon),
             )
-            Column(Modifier.weight(1f)) {
-                Text(option.label, style = MaterialTheme.typography.bodyMedium)
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // 뒷면은 요약입니다. 긴 선택지는 한 줄로 줄이고, 전체 글자는 "자세히 보기"(Result)에서 봅니다.
+                Text(
+                    option.label,
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (myChoice) {
-                    Text(stringResource(R.string.feed_my_choice), style = MaterialTheme.typography.labelSmall)
+                    Surface(shape = CircleShape, color = color, contentColor = DirectionColors.onDirection) {
+                        Text(
+                            stringResource(R.string.feed_my_choice),
+                            modifier = Modifier.padding(horizontal = Spacing.small, vertical = Spacing.extraSmall / 2),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
                 }
             }
             if (percent != null) {
-                Text(stringResource(R.string.feed_percentage, percent), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.feed_percentage, percent), style = MaterialTheme.typography.titleMedium)
             }
         }
         Canvas(Modifier.fillMaxWidth().height(Spacing.small)) {

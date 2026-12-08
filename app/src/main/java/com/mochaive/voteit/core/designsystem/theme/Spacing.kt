@@ -19,9 +19,19 @@ object Sizes {
 
     /** 강조·투표 중 카드의 방향 색 테두리. */
     val borderActive = 2.dp
-    val cardMaxWidth = 360.dp
-    val cardMaxHeight = 456.dp
 
-    /** 피드 좌우 선택지 라벨의 최대 폭. */
-    val sideLabelMaxWidth = 108.dp
+    /** 피드 카드 최대 폭. 높이는 폭에 비율을 곱해 정합니다 (글이 중심인 작은 카드). */
+    val cardMaxWidth = 260.dp
+
+    /** 로고의 기울어진 카드 표시 크기. */
+    val logoMark = 22.dp
+
+    /** 피드 카드 그림자. 테두리 대신 그림자로 카드를 바탕과 나눕니다. */
+    val cardShadow = 16.dp
+
+    /** 떠 있는 하단 탭의 높이, 탭 하나의 폭, 아이콘 크기, 그림자. */
+    val tabBarHeight = 64.dp
+    val tabItemWidth = 88.dp
+    val tabIcon = 24.dp
+    val tabBarShadow = 8.dp
 }
