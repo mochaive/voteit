@@ -34,6 +34,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.style.TextOverflow
 import com.mochaive.voteit.R
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.text.font.FontWeight
 import com.mochaive.voteit.core.designsystem.component.ErrorView
 import com.mochaive.voteit.core.designsystem.component.VoteitTonalButton
 import com.mochaive.voteit.core.designsystem.theme.DirectionColors
@@ -99,10 +101,11 @@ private fun ResultSummary(
 
     // PRD 5.7: 앞면과 같은 크기라서 선택지별 비율과 "자세히 보기"만 둡니다. 참여 수·의견 수는 Result에서 봅니다.
     // 버튼을 먼저 배치하고 남은 높이를 결과 영역에 줍니다. 선택지 4개여도 버튼은 잘리지 않습니다.
-    Column(Modifier.fillMaxSize().padding(Spacing.small)) {
+    // 안쪽 여백은 카드 규격대로 상하좌우 16dp입니다. 선택지 줄 사이는 8dp, 마지막 줄과 버튼 사이도 8dp 이상입니다.
+    Column(Modifier.fillMaxSize().padding(Spacing.medium)) {
         Column(
             modifier = Modifier.weight(1f).clipToBounds(),
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.CenterVertically),
         ) {
             val participants = result?.participantCount ?: 0
             options.forEachIndexed { index, option ->
@@ -128,11 +131,12 @@ private fun ResultSummary(
                 )
             }
         }
-        // 낮은 카드에 선택지 4개와 버튼이 함께 들어가도록 보조 버튼을 씁니다.
+        Spacer(Modifier.height(Spacing.small))
+        // 버튼은 카드 안쪽 여백만 남기고 가로를 채웁니다.
         VoteitTonalButton(
             text = stringResource(R.string.feed_details),
             onClick = onOpenResult,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
+            modifier = Modifier.fillMaxWidth(),
             enabled = interactive,
         )
     }
@@ -143,8 +147,7 @@ private fun ResultRow(option: Option, myChoice: Boolean, percent: Int?, fraction
     val color = DirectionColors.of(option.direction)
     val track = MaterialTheme.colorScheme.surfaceVariant
     Column(
-        modifier = Modifier.fillMaxWidth()
-            .padding(horizontal = Spacing.medium, vertical = Spacing.extraSmall),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
     ) {
         Row(
@@ -172,19 +175,22 @@ private fun ResultRow(option: Option, myChoice: Boolean, percent: Int?, fraction
                 )
                 if (myChoice) {
                     Surface(shape = MaterialTheme.shapes.extraSmall, color = DirectionColors.tint(option.direction), contentColor = color) {
-                        Text(
-                            stringResource(R.string.feed_my_choice),
-                            modifier = Modifier.padding(horizontal = Spacing.small, vertical = Spacing.extraSmall / 2),
-                            style = MaterialTheme.typography.labelSmall,
-                        )
+                        // 작은 배지: 높이 20dp, 좌우 8dp, 글자는 가운데.
+                        Box(Modifier.height(Sizes.badge).padding(horizontal = Spacing.small), contentAlignment = Alignment.Center) {
+                            Text(stringResource(R.string.feed_my_choice), style = MaterialTheme.typography.labelSmall)
+                        }
                     }
                 }
             }
             if (percent != null) {
-                Text(stringResource(R.string.feed_percentage, percent), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.feed_percentage, percent),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                )
             }
         }
-        Canvas(Modifier.fillMaxWidth().height(Spacing.small)) {
+        Canvas(Modifier.fillMaxWidth().height(Sizes.ratioBar)) {
             val radius = CornerRadius(size.height / 2f)
             drawRoundRect(track, cornerRadius = radius)
             val width = size.width * fraction().coerceIn(0f, 1f)

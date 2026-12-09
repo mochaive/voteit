@@ -37,4 +37,9 @@ object Sizes {
     val tabItemWidth = 88.dp
     val tabBarShadow = 8.dp
     val tabIcon = 24.dp
+
+    /** 칩 높이(Material 3 칩 32dp), 작은 배지 높이, 카드 뒷면 비율 막대 두께. */
+    val chip = 32.dp
+    val badge = 20.dp
+    val ratioBar = 6.dp
 }

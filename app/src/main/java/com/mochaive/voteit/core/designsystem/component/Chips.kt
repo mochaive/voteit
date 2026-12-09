@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -112,20 +113,30 @@ fun DirectionChip(
             border = null,
         )
     } else {
-        Pill(color = DirectionColors.tint(direction), contentColor = color, modifier = modifier) {
+        Pill(color = DirectionColors.tint(direction), contentColor = color, modifier = modifier, hasIcon = true) {
             icon()
             Text(label, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
 
-/** 누를 수 없는 태그: 테두리 없이 바탕만 채운 작게 둥근 사각형. */
+/**
+ * 누를 수 없는 태그: 테두리 없이 바탕만 채운 작게 둥근 사각형. Material 3 칩 규격을 따릅니다.
+ * 높이 32dp, 좌우 16dp. 앞에 아이콘이 있으면 왼쪽 8dp, 아이콘과 글자 사이 8dp.
+ */
 @Composable
-private fun Pill(color: Color, contentColor: Color, modifier: Modifier, content: @Composable () -> Unit) {
+private fun Pill(
+    color: Color,
+    contentColor: Color,
+    modifier: Modifier,
+    hasIcon: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     Surface(modifier = modifier, shape = MaterialTheme.shapes.small, color = color, contentColor = contentColor) {
         Row(
-            modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.extraSmall),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
+            modifier = Modifier.heightIn(min = Sizes.chip)
+                .padding(start = if (hasIcon) Spacing.small else Spacing.medium, end = Spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) { content() }
     }

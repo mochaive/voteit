@@ -6,6 +6,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -96,6 +101,18 @@ fun FeedScreen(
         }
     }
 
+    // 질문을 바꾸면 회색 카드도 지금 카드와 같은 거리·같은 스프링으로 한 칸 미끄러집니다 (PRD 5.2).
+    // index가 바뀐 프레임부터 [pageOffset]이 0으로 돌아갈 때까지 회색 카드는 이전 자리에서 출발합니다.
+    val pageOffset = remember { Animatable(0f) }
+    var settledIndex by remember { mutableIntStateOf(state.index) }
+    LaunchedEffect(state.index) {
+        val delta = state.index - settledIndex
+        if (delta == 0) return@LaunchedEffect
+        pageOffset.snapTo(pageOffset.value + delta)
+        settledIndex = state.index
+        pageOffset.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
+    }
+
     // 상단에는 배경 없이 로고만 둡니다. 카드 목록이 로고와 하단 탭 뒤로 이어집니다 (PRD 5.2).
     val pagePadding = PaddingValues(
         top = contentPadding.calculateTopPadding() + Sizes.button,
@@ -103,6 +120,7 @@ fun FeedScreen(
     )
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().then(guide.touchModifier())) {
         val layout = cardLayout(maxWidth, maxHeight, pagePadding)
+        val slidePx = with(LocalDensity.current) { layout.peekShift.roundToPx() }
         val pageSwipe = Modifier.pageSwipe(
             enabled = state.current != null && state.votingDirection == null,
             layout = layout,
@@ -115,19 +133,28 @@ fun FeedScreen(
                 ErrorView(onRetry = viewModel::retry, modifier = Modifier.padding(pagePadding))
             else -> Box(Modifier.fillMaxSize().then(pageSwipe)) {
                 // 앞뒤 카드를 작은 회색 카드로 일직선으로 늘어놓아 하나의 세로 캐러셀처럼 보이게 합니다 (PRD 5.2).
+                // 전환 중에는 가운데(step 0) 회색 카드도 그립니다. 들어오는 카드가 투명하게 시작해도 그 자리가 비지 않습니다.
+                // 전환이 아닐 때는 그리지 않습니다. 끄는 동안 카드가 작은 사각형으로 줄면 그 뒤가 비어 보여야 하기 때문입니다.
+                val shownIndex = state.index
+                val moving = pageOffset.isRunning || shownIndex != settledIndex
                 for (step in -PeekRange..PeekRange) {
-                    if (step != 0 && state.index + step in state.items.indices) {
-                        PeekCard(layout, step, Modifier.align(Alignment.Center).graphicsLayer { alpha = 1f - fade })
+                    if ((step != 0 || moving) && shownIndex + step in state.items.indices) {
+                        PeekCard(
+                            layout = layout,
+                            position = { step + pageOffset.value + (shownIndex - settledIndex) },
+                            modifier = Modifier.align(Alignment.Center).graphicsLayer { alpha = 1f - fade },
+                        )
                     }
                 }
-                // 위로 넘기면 새 카드가 아래에서, 아래로 넘기면 위에서 들어옵니다.
+                // 위로 넘기면 새 카드가 바로 아래 회색 카드 자리에서, 아래로 넘기면 바로 위 자리에서 들어옵니다.
+                // 이동 거리는 회색 카드 한 칸이고, 회색 카드와 같은 스프링(기본 MediumLow)으로 움직입니다.
                 AnimatedContent(
                     targetState = state.index,
                     transitionSpec = {
                         if (targetState > initialState) {
-                            (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut())
+                            (slideInVertically { slidePx } + fadeIn()) togetherWith (slideOutVertically { -slidePx } + fadeOut())
                         } else {
-                            (slideInVertically { -it } + fadeIn()) togetherWith (slideOutVertically { it } + fadeOut())
+                            (slideInVertically { -slidePx } + fadeIn()) togetherWith (slideOutVertically { slidePx } + fadeOut())
                         }
                     },
                     label = "질문 전환",

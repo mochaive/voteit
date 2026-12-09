@@ -1,7 +1,6 @@
 package com.mochaive.voteit.feature.feed.card
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -31,7 +30,7 @@ private const val SideLabelFraction = 0.4f
 
 /**
  * PRD 5.4: 드래그하는 동안 질문이 쓰는 방향마다 그 방향 쪽 가장자리에 화살표와 선택지 텍스트를 둡니다.
- * 화살표는 방향 색, 글자는 먹색입니다. 선택지는 끄는 사각형보다 앞에 그립니다. 강조된 방향은 글자도 방향 색이 되고 [scale]배로 커집니다.
+ * 화살표는 방향 색, 글자는 먹색이고 글자 뒤 바탕은 없습니다. 끄는 사각형이 선택지보다 앞에 그려집니다. 강조된 방향은 글자도 방향 색이 되고 [scale]배로 커집니다.
  * [progress]는 0(안 보임)~1(다 보임)입니다.
  */
 @Composable
@@ -67,8 +66,6 @@ internal fun DirectionLabels(
                         transformOrigin = origin
                         alpha = progress
                     }
-                    // 화면 바탕색을 깔아, 끄는 사각형이 선택지에 닿으면 글자 밑으로 지나가게 합니다.
-                    .background(MaterialTheme.colorScheme.background, MaterialTheme.shapes.small)
                     .padding(horizontal = Spacing.small, vertical = Spacing.extraSmall),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
                 verticalAlignment = Alignment.CenterVertically,

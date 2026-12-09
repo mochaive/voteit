@@ -132,14 +132,15 @@ private fun QuestionContent(
                     onSelectedChange = onInterestsChange,
                 )
             }
+            // 모든 항목을 입력해야 게시할 수 있으므로, 버튼을 화면 아래에 고정하지 않고 입력 항목 맨 아래에 둡니다 (PRD 6.2).
+            VoteitButton(
+                text = stringResource(R.string.question_post),
+                onClick = onPost,
+                modifier = Modifier.padding(bottom = Spacing.medium),
+                enabled = state.canPost,
+                loading = state.isPosting,
+            )
         }
-        VoteitButton(
-            text = stringResource(R.string.question_post),
-            onClick = onPost,
-            modifier = Modifier.padding(Spacing.medium),
-            enabled = state.canPost,
-            loading = state.isPosting,
-        )
     }
 }
 

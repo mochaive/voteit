@@ -272,15 +272,16 @@ internal fun FeedCard(
                 emphasis = emphasis,
                 scale = if (votingDirection == null) labelScale(distance) else 1f,
                 progress = reveal,
-                modifier = Modifier.fillMaxSize().padding(contentPadding).zIndex(2f),
+                modifier = Modifier.fillMaxSize().padding(contentPadding).zIndex(1f),
             )
         }
 
         // 카드 대신 손가락을 따라가는 작은 사각형. 글자 없이 카드 색만 보이고, 강조된 방향에서는 방향 색이 됩니다 (PRD 5.4).
+        // 선택지보다 앞에 그려, 선택지 위를 지나가도 가려지지 않습니다.
         if (collapse > 0f) {
             Box(
                 Modifier.align(Alignment.Center).offset(y = layout.centerShift)
-                    .zIndex(1f)
+                    .zIndex(2f)
                     .size(Sizes.dragToken)
                     .graphicsLayer {
                         translationX = offset.x.dp.toPx()
@@ -314,7 +315,7 @@ private fun CardFront(question: Question, votingDirection: Direction?) {
             verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             Text(
-                text = question.interests.joinToString("  ·  "),
+                text = question.interests.joinToString("  |  "),
                 style = MaterialTheme.typography.labelLarge,
                 color = CardColors.content.copy(alpha = CardColors.secondaryAlpha),
             )
@@ -345,18 +346,22 @@ private fun titleStyleFor(title: String): TextStyle = when {
 
 /**
  * 지금 카드 위(이전)나 아래(다음)에 일직선으로 늘어놓는 작은 자리 표시 카드. 테두리 없이 옅은 회색 바탕만 채웁니다 (PRD 5.2).
- * [step]은 지금 카드에서 몇 장 떨어졌는지입니다. 음수는 위(이전), 양수는 아래(다음)입니다. 눈에 띄지 않게 내용 없이 둡니다.
+ * [position]은 지금 카드 자리에서 몇 칸 떨어졌는지입니다. 음수는 위(이전), 양수는 아래(다음)입니다.
+ * 질문을 바꾸는 동안에는 소수가 되어, 회색 카드가 지금 카드와 함께 한 칸씩 미끄러집니다. 0에 가까울수록 지금 카드 크기에 가까워집니다.
  */
 @Composable
-internal fun PeekCard(layout: CardLayout, step: Int, modifier: Modifier = Modifier) {
-    val distance = layout.peekShift + layout.peekStep * (abs(step) - 1)
+internal fun PeekCard(layout: CardLayout, position: () -> Float, modifier: Modifier = Modifier) {
     Box(
         modifier.offset(y = layout.centerShift)
             .size(layout.width, layout.height)
             .graphicsLayer {
-                translationY = (if (step > 0) distance else -distance).toPx()
-                scaleX = CardDimens.peekScale
-                scaleY = CardDimens.peekScale
+                val slot = position()
+                val near = abs(slot).coerceAtMost(1f)
+                val distance = layout.peekShift * near + layout.peekStep * (abs(slot) - 1f).coerceAtLeast(0f)
+                translationY = (if (slot > 0f) distance else -distance).toPx()
+                val scale = lerp(1f, CardDimens.peekScale, near)
+                scaleX = scale
+                scaleY = scale
             }
             .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.extraLarge),
     )
