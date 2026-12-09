@@ -5,6 +5,10 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -107,9 +111,18 @@ private fun ResultSummary(
 
     // PRD 5.7: 앞면과 같은 크기라서 선택지별 비율과 "자세히 보기"만 둡니다. 참여 수·의견 수는 Result에서 봅니다.
     // 버튼과 8dp 간격을 제외한 영역에 한 줄짜리 결과 행을 16dp 간격으로 가운데 배치합니다.
+    // 선택지 열은 가장 긴 선택지(굵은 글씨 기준) 폭에 맞추되 줄 폭의 절반까지만 쓰고, 막대는 남은 폭을 씁니다.
+    val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val longestLabel = remember(options, labelStyle) {
+        with(density) { options.maxOf { measurer.measure(it.label, labelStyle, maxLines = 1).size.width }.toDp() }
+    }
     Column(Modifier.fillMaxSize().padding(Spacing.medium)) {
+        BoxWithConstraints(Modifier.weight(1f).clipToBounds()) {
+        val labelWidth = minOf(longestLabel, maxWidth / 2)
         Column(
-            modifier = Modifier.weight(1f).clipToBounds(),
+            modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(Spacing.medium, Alignment.CenterVertically),
         ) {
             val participants = result?.participantCount ?: 0
@@ -119,6 +132,7 @@ private fun ResultSummary(
                 val percent = if (participants > 0) Math.round(count * 100.0 / participants).toInt() else 0
                 val phaseOffset = index.toDouble() / options.size
                 ResultRow(
+                    labelWidth = labelWidth,
                     option = option,
                     myChoice = result?.myOptionId == option.id,
                     percent = result?.let { Math.round(percent.toDouble() * reveal.value).toInt() },
@@ -136,6 +150,7 @@ private fun ResultSummary(
                 )
             }
         }
+        }
         Spacer(Modifier.height(Spacing.small))
         // 버튼은 카드 안쪽 여백만 남기고 가로를 채웁니다.
         VoteitTonalButton(
@@ -148,7 +163,7 @@ private fun ResultSummary(
 }
 
 @Composable
-private fun ResultRow(option: Option, myChoice: Boolean, percent: Int?, fraction: () -> Float) {
+private fun ResultRow(labelWidth: Dp, option: Option, myChoice: Boolean, percent: Int?, fraction: () -> Float) {
     val color = DirectionColors.of(option.direction)
     val textColor = if (myChoice) color else MaterialTheme.colorScheme.onSurface
     val labelStyle = MaterialTheme.typography.labelLarge
@@ -168,7 +183,7 @@ private fun ResultRow(option: Option, myChoice: Boolean, percent: Int?, fraction
         )
         Text(
             option.label,
-            modifier = Modifier.width(Sizes.cardResultLabelWidth),
+            modifier = Modifier.width(labelWidth),
             color = textColor,
             style = labelStyle,
             fontWeight = if (myChoice) FontWeight.Bold else null,
