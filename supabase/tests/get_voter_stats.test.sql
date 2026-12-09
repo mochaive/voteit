@@ -3,7 +3,7 @@
 -- 질문 1 = 집계, 2 = 소수 그룹 합 5, 3 = 합 4, 4 = 합 1, 5 = 투표 없음, 6 = 투표 시점 값.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(20);
 
 insert into auth.users (id, email)
 select ('e3100000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, 'stats' || i || '@voteit.test'
@@ -135,6 +135,15 @@ select is_empty(
   $$select voter_birth_year, voter_gender, voter_country from public.votes
     where user_id = 'e3100000-0000-0000-0000-000000000001'$$,
   'votes RLS: 다른 계정의 투표 시점 프로필 값은 조회할 수 없다');
+
+-- 프로필을 채운 뒤 같은 계정으로 새 질문에 투표하면 현재 프로필 값이 저장됩니다.
+insert into public.votes (question_id, option_id)
+values ('e3200000-0000-0000-0000-000000000005', 'e3200000-0000-0000-0001-000000000005');
+select results_eq(
+  $$select voter_birth_year, voter_gender, voter_country from public.votes
+    where question_id = 'e3200000-0000-0000-0000-000000000005'$$,
+  $$select birth_year, gender, country from public.profiles$$,
+  'snapshot: 로그인한 투표자의 새 투표에 본인 프로필 값이 저장된다');
 
 reset role;
 select * from finish();

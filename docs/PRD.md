@@ -689,7 +689,7 @@ definer RPC에는 아래 세 가지를 모두 적용합니다.
 - `set search_path = ''`로 설정합니다.
 - 실행 권한은 `PUBLIC`과 `anon`에서 회수하고 `authenticated`에만 부여합니다.
 
-투표를 추가할 때 실행되는 `snapshot_vote_demographics()`는 서버 내부 트리거이며 직접 호출할 수 없습니다. 빈 `search_path`를 사용하고 투표 행의 사용자 프로필에서 값을 복사합니다. 투표자의 본인 여부는 11.2의 투표 추가 정책이 확인합니다.
+투표를 추가할 때 실행되는 `snapshot_vote_demographics()`는 투표를 추가한 사용자의 권한으로 동작하는 내부 트리거(invoker)입니다. 직접 호출할 수 없으며, 빈 `search_path`를 사용합니다. 11.2에 따라 투표자는 본인 명의로만 투표할 수 있고 트리거는 그 투표자의 프로필에서 값을 복사합니다.
 
 `get_voter_stats`는 로그인하지 않은 호출을 거부합니다. 질문을 찾을 수 없으면 `null`, 질문은 있지만 열람 권한이 없으면 `{"locked": true}`를 돌려줍니다.
 
