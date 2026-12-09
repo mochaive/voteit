@@ -111,7 +111,7 @@ voteit은 질문 카드를 상하좌우로 밀어 투표하는 Android 앱입니
 ### 2.8 투표자 통계 열람과 소수 그룹 보호
 
 - 투표자 통계는 2.2와 같이 그 질문에 투표한 사람과 질문 작성자만 볼 수 있습니다. 권한이 없으면 결과와 같이 잠김 상태를 보여 줍니다 (9.3).
-- 질문마다 연령·성별·국가로 투표자를 나눕니다. 집계할 때 해당 프로필 값이 없는 투표자는 각 차원의 "미입력" 그룹에 넣습니다.
+- 질문마다 투표 당시의 프로필 값으로 연령·성별·국가를 나눕니다. 해당 값 없이 투표한 사람과 통계 도입 전에 투표한 사람은 각 차원의 "미입력" 그룹에 넣습니다. 이후 프로필을 완성하거나 수정해도 이미 한 투표의 그룹은 바뀌지 않습니다.
 - 투표자가 0명인 그룹은 제외합니다. 1~4명인 그룹은 서버가 참여 수와 선택지별 표 수를 보내지 않습니다. 화면에는 그룹 이름과 "5명 미만"만 표시합니다.
 - 같은 차원에서 숨긴 그룹의 투표자 수 합계가 1~4명이면, 전체 참여 수에서 빼서 알아낼 수 있으므로 그 차원의 그룹을 모두 숨깁니다. 국가별 통계는 상위 5개 밖의 국가를 "기타"로 합친 뒤 이 규칙을 적용합니다.
 
@@ -658,7 +658,7 @@ voteit은 질문 카드를 상하좌우로 밀어 투표하는 Android 앱입니
 | `profiles` | `id`(= auth user id), `nickname`, `interests text[]`, `birth_year int`, `gender text`, `country text`, `created_at` | 가입하면 트리거가 행을 만듭니다. 이때 `nickname`, `birth_year`, `gender`, `country`는 null입니다. `birth_year`는 1900 이상, `gender`는 `male`·`female`·`undisclosed` 중 하나, `country`는 대문자 영문 두 글자입니다. 새 컬럼 3개에는 null을 허용합니다 |
 | `questions` | `id`, `author_id`, `title`, `interests text[]`, `created_at` | `title` 5~80자, `interests` 1~2개 |
 | `options` | `id`, `question_id`, `position`(1~4), `label`, `direction` | 질문당 2~4개, `(question_id, position)` unique |
-| `votes` | `user_id`, `question_id`, `option_id`, `created_at` | `(user_id, question_id)` unique |
+| `votes` | `user_id`, `question_id`, `option_id`, `created_at`, `voter_birth_year int`, `voter_gender text`, `voter_country text` | `(user_id, question_id)` unique. 투표를 추가할 때 서버가 출생연도·성별·국가를 프로필에서 복사합니다. 미입력 값과 통계 도입 전 투표의 세 값은 null입니다 |
 | `skips` | `user_id`, `question_id`, `created_at` | `(user_id, question_id)` unique |
 | `opinions` | `id`, `user_id`, `question_id`, `option_id`(null 가능), `body`, `is_anonymous`, `created_at` | `body` 1~300자 |
 
@@ -678,16 +678,18 @@ voteit은 질문 카드를 상하좌우로 밀어 투표하는 Android 앱입니
 |---|---|---|---|
 | `get_feed(limit, exclude_ids, focus_question_id)` | invoker | 이동현 | 5.3의 규칙으로 최대 `limit`개를 돌려줍니다. 투표·건너뛰기·내 질문·`exclude_ids`에 든 질문은 뺍니다. `focus_question_id`는 `exclude_ids`가 비어 있을 때만 맨 앞에 둡니다 |
 | `get_result(question_id)` | definer | 이동현 | 권한이 있으면 선택지별 표 수, 참여 수, 내 선택, 의견 수를 돌려줍니다. 없으면 잠김을 돌려줍니다 |
-| `get_voter_stats(p_question_id uuid)` | definer | 박상욱 | 2.8에 따라 질문의 연령·성별·국가별 투표자 통계를 `jsonb`로 돌려줍니다 |
+| `get_voter_stats(p_question_id uuid)` | definer | 박상욱 | 2.8에 따라 투표할 때 저장한 값으로 질문의 연령·성별·국가별 통계를 집계하여 `jsonb`로 돌려줍니다 |
 | `list_opinions(question_id)` | definer | 정근주 | 권한이 있으면 의견 목록을 돌려줍니다. 익명 의견에서는 작성자 정보를 뺍니다 |
 | `create_question(title, interests, options)` | invoker | 정근주 | 질문과 선택지를 한 트랜잭션으로 저장합니다 |
 | `list_my_questions()` | definer | 정근주 | 내가 작성한 질문과 질문별 참여 수를 돌려줍니다. 호출자가 작성한 질문만 돌려줍니다 |
 
-definer 함수에는 아래 세 가지를 모두 적용합니다.
+definer RPC에는 아래 세 가지를 모두 적용합니다.
 
 - 함수 안에서 `auth.uid()`로 호출자를 확인합니다.
 - `set search_path = ''`로 설정합니다.
 - 실행 권한은 `PUBLIC`과 `anon`에서 회수하고 `authenticated`에만 부여합니다.
+
+투표를 추가할 때 실행되는 `snapshot_vote_demographics()`는 서버 내부 트리거이며 직접 호출할 수 없습니다. 빈 `search_path`를 사용하고 투표 행의 사용자 프로필에서 값을 복사합니다. 투표자의 본인 여부는 11.2의 투표 추가 정책이 확인합니다.
 
 `get_voter_stats`는 로그인하지 않은 호출을 거부합니다. 질문을 찾을 수 없으면 `null`, 질문은 있지만 열람 권한이 없으면 `{"locked": true}`를 돌려줍니다.
 

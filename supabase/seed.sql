@@ -181,6 +181,7 @@ on conflict (id) do nothing;
 
 -- 투표 ------------------------------------------------------------------------
 -- 1~12번은 참여자 20명이 투표해 연령·성별·국가의 각 그룹이 5명 이상입니다.
+-- 앞에서 프로필 값을 채웠으므로 신규 투표에 시연용 인구통계가 저장됩니다.
 
 insert into public.votes (user_id, question_id, option_id, created_at)
 select

@@ -7,7 +7,34 @@ alter table public.profiles
 
 grant update (birth_year, gender, country) on public.profiles to authenticated;
 
--- 본인만 읽을 수 있는 투표와 프로필로 집계하되, 개인별 데이터는 반환하지 않습니다.
+-- 기존 투표의 값은 null로 둡니다. 신규 투표는 등록 시점의 프로필만 담습니다.
+alter table public.votes
+  add column voter_birth_year integer check (voter_birth_year >= 1900),
+  add column voter_gender text check (voter_gender in ('male', 'female', 'undisclosed')),
+  add column voter_country text check (voter_country ~ '^[A-Z]{2}$');
+
+create function public.snapshot_vote_demographics()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  -- 입력값을 신뢰하지 않고 투표자 프로필 값으로 항상 덮어씁니다.
+  select p.birth_year, p.gender, p.country
+    into new.voter_birth_year, new.voter_gender, new.voter_country
+  from public.profiles p where p.id = new.user_id;
+  return new;
+end;
+$$;
+
+revoke all on function public.snapshot_vote_demographics() from public, anon, authenticated;
+
+create trigger votes_snapshot_demographics
+  before insert on public.votes
+  for each row execute function public.snapshot_vote_demographics();
+
+-- 본인만 읽을 수 있는 투표로 집계하되, 개인별 데이터는 반환하지 않습니다.
 create function public.get_voter_stats(p_question_id uuid)
 returns jsonb
 language plpgsql
@@ -37,21 +64,21 @@ begin
   end if;
 
   return (
-    with voter_profiles as (
-      select v.option_id, current_year - p.birth_year as age, p.gender, p.country
+    with ballots as (
+      select v.option_id, current_year - v.voter_birth_year as age,
+        v.voter_gender as gender, v.voter_country as country
       from public.votes v
-      join public.profiles p on p.id = v.user_id
       where v.question_id = p_question_id
     ), top_countries as (
       select country, row_number() over (order by count(*) desc, country collate "C") as rank
-      from voter_profiles
+      from ballots
       where country is not null
       group by country
       order by rank
       limit 5
     ), option_counts as (
       select g.dimension, g.key, g.sort_order, v.option_id, count(*) as n
-      from voter_profiles v
+      from ballots v
       left join top_countries c on c.country = v.country
       cross join lateral (values
         ('age',
