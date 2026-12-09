@@ -21,8 +21,7 @@ class FakeResultRepository(private val store: FakeStore = FakeStore()) : ResultR
                 counts = counts,
                 participantCount = counts.sumOf { it.count },
                 myOptionId = myOptionId,
-                // ponytail: 새 의견은 목록에만 반영하고 결과의 의견 수는 시드로 집계합니다.
-                opinionCount = FakeData.opinions.count { it.questionId == questionId },
+                opinionCount = store.opinions.count { it.questionId == questionId },
             ),
         )
     }

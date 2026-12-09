@@ -1,5 +1,6 @@
 package com.mochaive.voteit.feature.feed
 
+import com.mochaive.voteit.core.model.NewOpinion
 import com.mochaive.voteit.core.model.NewQuestion
 import com.mochaive.voteit.data.FakeData
 import com.mochaive.voteit.data.FakeStore
@@ -81,5 +82,8 @@ class PostedQuestionFeedTest {
             val visible = result.getResult(question.id) as? ResultAccess.Visible ?: return@forEach
             assertEquals(question.id, visible.result.opinionCount, opinions.listOpinions(question.id).size)
         }
+        val id = store.votes.keys.first()
+        opinions.addOpinion(NewOpinion(id, null, "새로 남긴 의견이에요", isAnonymous = true))
+        assertEquals(opinions.listOpinions(id).size, (result.getResult(id) as ResultAccess.Visible).result.opinionCount)
     }
 }
