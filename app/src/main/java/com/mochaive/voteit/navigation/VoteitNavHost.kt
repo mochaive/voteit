@@ -25,7 +25,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.mochaive.voteit.R
-import com.mochaive.voteit.core.designsystem.component.VoteitTabBar
+import com.mochaive.voteit.core.designsystem.component.FloatingTabBar
 import com.mochaive.voteit.core.designsystem.component.LocalShowSnackbar
 import com.mochaive.voteit.core.designsystem.component.TabItem
 import com.mochaive.voteit.core.designsystem.theme.FocusFadeAlpha
@@ -74,7 +74,8 @@ fun VoteitNavHost(startRoute: NavKey) {
             snackbarHost = { SnackbarHost(hostState) },
             bottomBar = {
                 if (showTabs) {
-                    VoteitTabBar(
+                    // 화면 아래에 떠 있는 알약 모양 하단 탭. Feed의 카드 목록이 탭 뒤로 이어집니다 (PRD 5.2, 10.1).
+                    FloatingTabBar(
                         items = tabs.map { (route, icon, label) ->
                             TabItem(
                                 icon = icon,

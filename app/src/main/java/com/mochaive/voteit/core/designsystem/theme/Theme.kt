@@ -13,9 +13,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -105,22 +103,12 @@ private val DarkColors = darkColorScheme(
 )
 
 // Pretendard (SIL OFL 1.1, 라이선스: assets/licenses/Pretendard-OFL.txt).
-// 화면의 글자는 모두 Pretendard로 씁니다. 피드 카드의 질문 제목만 [CardTitleFamily]를 씁니다.
+// 화면의 글자는 피드 카드의 질문 제목까지 모두 Pretendard로 씁니다.
 private val Pretendard = FontFamily(
     Font(R.font.pretendard_regular, FontWeight.Normal),
     Font(R.font.pretendard_semibold, FontWeight.SemiBold),
     Font(R.font.pretendard_bold, FontWeight.Bold),
     Font(R.font.pretendard_extrabold, FontWeight.ExtraBold),
-)
-
-/**
- * 피드 카드 질문 제목 글꼴: 함렛 (SIL OFL 1.1, 라이선스: assets/licenses/Hahmlet-OFL.txt).
- * 질문을 신문 제목처럼 읽히게 하는 세리프입니다. 굵기를 바꿀 수 있는 글꼴 파일 하나에서 굵기별로 꺼내 씁니다.
- */
-@OptIn(ExperimentalTextApi::class)
-val CardTitleFamily = FontFamily(
-    Font(R.font.hahmlet, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
-    Font(R.font.hahmlet, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
 )
 
 // 한국어가 낱말 중간에서 줄바꿈되지 않게 어절(Phrase) 단위로 줄을 바꿉니다.

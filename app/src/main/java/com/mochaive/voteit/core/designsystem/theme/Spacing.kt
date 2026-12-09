@@ -32,7 +32,9 @@ object Sizes {
     /** 피드 카드를 끄는 동안 카드 대신 손가락을 따라가는 작은 사각형. 피드 로고([logoMark])보다 조금 큽니다. */
     val dragToken = 40.dp
 
-    /** 하단 탭의 높이와 아이콘 크기. */
+    /** 떠 있는 하단 탭의 높이, 탭 하나의 폭, 그림자, 아이콘 크기. */
     val tabBarHeight = 64.dp
+    val tabItemWidth = 88.dp
+    val tabBarShadow = 8.dp
     val tabIcon = 24.dp
 }

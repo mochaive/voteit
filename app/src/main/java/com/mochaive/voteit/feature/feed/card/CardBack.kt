@@ -35,7 +35,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.style.TextOverflow
 import com.mochaive.voteit.R
 import com.mochaive.voteit.core.designsystem.component.ErrorView
-import com.mochaive.voteit.core.designsystem.component.VoteitOutlinedButton
+import com.mochaive.voteit.core.designsystem.component.VoteitTonalButton
 import com.mochaive.voteit.core.designsystem.theme.DirectionColors
 import com.mochaive.voteit.core.designsystem.theme.DirectionIcons
 import com.mochaive.voteit.core.designsystem.theme.Sizes
@@ -128,8 +128,8 @@ private fun ResultSummary(
                 )
             }
         }
-        // 낮은 카드에 선택지 4개와 버튼이 함께 들어가도록 보조 버튼(알약 테두리)을 씁니다.
-        VoteitOutlinedButton(
+        // 낮은 카드에 선택지 4개와 버튼이 함께 들어가도록 보조 버튼을 씁니다.
+        VoteitTonalButton(
             text = stringResource(R.string.feed_details),
             onClick = onOpenResult,
             modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -171,7 +171,7 @@ private fun ResultRow(option: Option, myChoice: Boolean, percent: Int?, fraction
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (myChoice) {
-                    Surface(shape = MaterialTheme.shapes.extraSmall, color = color, contentColor = DirectionColors.onDirection) {
+                    Surface(shape = MaterialTheme.shapes.extraSmall, color = DirectionColors.tint(option.direction), contentColor = color) {
                         Text(
                             stringResource(R.string.feed_my_choice),
                             modifier = Modifier.padding(horizontal = Spacing.small, vertical = Spacing.extraSmall / 2),

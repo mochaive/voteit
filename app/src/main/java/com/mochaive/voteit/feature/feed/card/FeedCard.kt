@@ -9,7 +9,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,13 +43,11 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.mochaive.voteit.core.designsystem.theme.CardColors
-import com.mochaive.voteit.core.designsystem.theme.CardTitleFamily
 import com.mochaive.voteit.core.designsystem.theme.DirectionColors
 import com.mochaive.voteit.core.designsystem.theme.Sizes
 import com.mochaive.voteit.core.designsystem.theme.Spacing
@@ -337,17 +334,17 @@ private fun CardFront(question: Question, votingDirection: Direction?) {
     }
 }
 
-/** 낮은 카드에 80자 제목까지 들어가도록, 짧은 제목은 크게 긴 제목은 작게 씁니다. 글꼴은 세리프 [CardTitleFamily]입니다. */
+/** 낮은 카드에 80자 제목까지 들어가도록, 짧은 제목은 크게 긴 제목은 작게 씁니다. 글꼴은 앱 기본 글꼴(Pretendard) 굵은체입니다. */
 @Composable
 private fun titleStyleFor(title: String): TextStyle = when {
     title.length <= 14 -> MaterialTheme.typography.headlineMedium
     title.length <= 28 -> MaterialTheme.typography.headlineSmall
     title.length <= 45 -> MaterialTheme.typography.titleLarge
     else -> MaterialTheme.typography.titleMedium
-}.copy(fontFamily = CardTitleFamily, fontWeight = FontWeight.Bold, letterSpacing = TextUnit.Unspecified)
+}.copy(fontWeight = FontWeight.Bold)
 
 /**
- * 지금 카드 위(이전)나 아래(다음)에 일직선으로 늘어놓는 작은 자리 표시 카드. 바탕 없이 가는 테두리만 그립니다 (PRD 5.2).
+ * 지금 카드 위(이전)나 아래(다음)에 일직선으로 늘어놓는 작은 자리 표시 카드. 테두리 없이 옅은 회색 바탕만 채웁니다 (PRD 5.2).
  * [step]은 지금 카드에서 몇 장 떨어졌는지입니다. 음수는 위(이전), 양수는 아래(다음)입니다. 눈에 띄지 않게 내용 없이 둡니다.
  */
 @Composable
@@ -361,7 +358,7 @@ internal fun PeekCard(layout: CardLayout, step: Int, modifier: Modifier = Modifi
                 scaleX = CardDimens.peekScale
                 scaleY = CardDimens.peekScale
             }
-            .border(Sizes.border, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.extraLarge),
+            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.extraLarge),
     )
 }
 

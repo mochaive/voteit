@@ -38,7 +38,7 @@ import com.mochaive.voteit.core.designsystem.component.DirectionChip
 import com.mochaive.voteit.core.designsystem.component.InterestSelector
 import com.mochaive.voteit.core.designsystem.component.LocalShowSnackbar
 import com.mochaive.voteit.core.designsystem.component.VoteitButton
-import com.mochaive.voteit.core.designsystem.component.VoteitOutlinedButton
+import com.mochaive.voteit.core.designsystem.component.VoteitTonalButton
 import com.mochaive.voteit.core.designsystem.component.VoteitTextField
 import com.mochaive.voteit.core.designsystem.theme.DirectionColors
 import com.mochaive.voteit.core.designsystem.theme.DirectionIcons
@@ -116,7 +116,7 @@ private fun QuestionContent(
                     )
                 }
                 if (state.canAddOption) {
-                    VoteitOutlinedButton(
+                    VoteitTonalButton(
                         text = stringResource(R.string.question_add_option),
                         onClick = onAddOption,
                         enabled = !state.isPosting,
