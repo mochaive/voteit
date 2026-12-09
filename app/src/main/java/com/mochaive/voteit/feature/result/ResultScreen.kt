@@ -171,6 +171,7 @@ private fun VisibleResult(result: VoteResult, opinionList: @Composable (Modifier
                             RatioBar(
                                 color = DirectionColors.of(option.direction),
                                 fraction = { count.toFloat() / result.participantCount },
+                                trackColor = MaterialTheme.colorScheme.surface,
                             )
                         },
                     )
