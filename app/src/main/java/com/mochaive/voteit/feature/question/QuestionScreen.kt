@@ -41,6 +41,7 @@ import com.mochaive.voteit.core.designsystem.component.LocalShowSnackbar
 import com.mochaive.voteit.core.designsystem.component.VoteitButton
 import com.mochaive.voteit.core.designsystem.component.VoteitTonalButton
 import com.mochaive.voteit.core.designsystem.component.VoteitTextField
+import com.mochaive.voteit.core.designsystem.component.voteitTextFieldColors
 import com.mochaive.voteit.core.designsystem.theme.DirectionColors
 import com.mochaive.voteit.core.designsystem.theme.DirectionIcons
 import com.mochaive.voteit.core.designsystem.theme.Sizes
@@ -177,11 +178,8 @@ private fun OptionField(
             } else {
                 null
             },
-            shape = CircleShape,
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = DirectionColors.of(direction),
-                focusedBorderColor = DirectionColors.of(direction),
-            ),
+            shape = MaterialTheme.shapes.medium,
+            colors = voteitTextFieldColors(),
         )
         if (onRemove != null) {
             IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.padding(top = Spacing.extraSmall)) {

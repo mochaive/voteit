@@ -10,6 +10,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -19,8 +20,9 @@ import com.mochaive.voteit.core.designsystem.theme.Spacing
 import com.mochaive.voteit.core.designsystem.theme.VoteitTheme
 
 /**
- * 입력 칸. [label]은 칸 위에 굵게, [placeholder]는 빈 칸 안에 표시합니다.
- * [errorText]가 있으면 칸 아래에 오류 색으로 표시합니다 (PRD 3.3, 6.3).
+ * 입력 칸: 테두리 없이 옅은 회색 바탕을 채웁니다. [label]은 칸 위에 따로 두지 않고, 빈 칸 안에 안내 문구로 보여 줍니다.
+ * [placeholder]를 주면 [label] 대신 그 문구를 안에 보여 줍니다.
+ * [errorText]가 있으면 칸을 오류 색 테두리로 감싸고 칸 아래에 오류 색으로 표시합니다 (PRD 3.3, 6.3).
  * [supportingText]는 오류가 없을 때 칸 아래에 표시합니다 (예: 글자 수 "N/300").
  */
 @Composable
@@ -39,29 +41,36 @@ fun VoteitTextField(
     trailingIcon: @Composable (() -> Unit)? = null,
 ) {
     val bottomText = errorText ?: supportingText
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        Text(label, style = MaterialTheme.typography.titleSmall)
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = placeholder?.let { { Text(it) } },
-            supportingText = bottomText?.let { { Text(it) } },
-            isError = errorText != null,
-            singleLine = singleLine,
-            enabled = enabled,
-            keyboardOptions = keyboardOptions,
-            visualTransformation = visualTransformation,
-            trailingIcon = trailingIcon,
-            shape = MaterialTheme.shapes.medium,
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-        )
-    }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        placeholder = { Text(placeholder ?: label) },
+        supportingText = bottomText?.let { { Text(it) } },
+        isError = errorText != null,
+        singleLine = singleLine,
+        enabled = enabled,
+        keyboardOptions = keyboardOptions,
+        visualTransformation = visualTransformation,
+        trailingIcon = trailingIcon,
+        shape = MaterialTheme.shapes.medium,
+        colors = voteitTextFieldColors(),
+    )
 }
+
+/** 모든 입력 칸이 함께 쓰는 색: 옅은 회색 바탕, 평소에는 테두리 없음, 오류일 때만 오류 색 테두리. */
+@Composable
+fun voteitTextFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+    errorContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+    focusedBorderColor = Color.Transparent,
+    unfocusedBorderColor = Color.Transparent,
+    disabledBorderColor = Color.Transparent,
+    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+)
 
 @Preview(showBackground = true)
 @Composable

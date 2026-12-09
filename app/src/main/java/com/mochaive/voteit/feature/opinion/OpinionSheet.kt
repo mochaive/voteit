@@ -38,6 +38,7 @@ import com.mochaive.voteit.R
 import com.mochaive.voteit.core.designsystem.component.DirectionChip
 import com.mochaive.voteit.core.designsystem.component.LocalShowSnackbar
 import com.mochaive.voteit.core.designsystem.component.VoteitButton
+import com.mochaive.voteit.core.designsystem.component.voteitTextFieldColors
 import com.mochaive.voteit.core.designsystem.theme.Spacing
 import com.mochaive.voteit.core.designsystem.theme.VoteitTheme
 import com.mochaive.voteit.core.model.Option
@@ -174,11 +175,7 @@ private fun OpinionSheetContent(
             supportingText = { Text(stringResource(R.string.opinion_length, state.body.length, OPINION_MAX_LENGTH)) },
             minLines = BODY_MIN_LINES,
             shape = MaterialTheme.shapes.large,
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
+            colors = voteitTextFieldColors(),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
             question.options.sortedBy { it.position }.forEach { option: Option ->
