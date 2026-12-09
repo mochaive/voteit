@@ -9,9 +9,19 @@ data class Profile(
     val id: String,
     val nickname: String? = null,
     val interests: List<String> = emptyList(),
+    @SerialName("birth_year") val birthYear: Int? = null,
+    val gender: Gender? = null,
+    val country: String? = null,
 ) {
-    /** PRD 3.4: 닉네임이 비어 있지 않으면 프로필 완성. */
-    val isComplete: Boolean get() = !nickname.isNullOrBlank()
+    val isComplete: Boolean
+        get() = !nickname.isNullOrBlank() && birthYear != null && gender != null && country != null
+}
+
+@Serializable
+enum class Gender {
+    @SerialName("male") MALE,
+    @SerialName("female") FEMALE,
+    @SerialName("undisclosed") UNDISCLOSED,
 }
 
 /** Profile "투표" 탭 항목. */
