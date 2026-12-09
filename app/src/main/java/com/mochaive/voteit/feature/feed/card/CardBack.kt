@@ -5,18 +5,20 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,15 +28,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.text.style.TextOverflow
-import com.mochaive.voteit.R
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import com.mochaive.voteit.R
 import com.mochaive.voteit.core.designsystem.component.ErrorView
-import com.mochaive.voteit.core.designsystem.component.RatioBar
 import com.mochaive.voteit.core.designsystem.component.VoteitTonalButton
 import com.mochaive.voteit.core.designsystem.theme.DirectionColors
 import com.mochaive.voteit.core.designsystem.theme.DirectionIcons
@@ -98,12 +106,11 @@ private fun ResultSummary(
     }
 
     // PRD 5.7: 앞면과 같은 크기라서 선택지별 비율과 "자세히 보기"만 둡니다. 참여 수·의견 수는 Result에서 봅니다.
-    // 버튼을 먼저 배치하고 남은 높이를 결과 영역에 줍니다. 선택지 4개여도 버튼은 잘리지 않습니다.
-    // 안쪽 여백은 카드 규격대로 상하좌우 16dp입니다. 선택지 줄 사이는 8dp, 마지막 줄과 버튼 사이도 8dp 이상입니다.
+    // 버튼과 8dp 간격을 제외한 영역에 한 줄짜리 결과 행을 16dp 간격으로 가운데 배치합니다.
     Column(Modifier.fillMaxSize().padding(Spacing.medium)) {
         Column(
             modifier = Modifier.weight(1f).clipToBounds(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(Spacing.medium, Alignment.CenterVertically),
         ) {
             val participants = result?.participantCount ?: 0
             options.forEachIndexed { index, option ->
@@ -143,51 +150,60 @@ private fun ResultSummary(
 @Composable
 private fun ResultRow(option: Option, myChoice: Boolean, percent: Int?, fraction: () -> Float) {
     val color = DirectionColors.of(option.direction)
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
+    val textColor = if (myChoice) color else MaterialTheme.colorScheme.onSurface
+    val labelStyle = MaterialTheme.typography.labelLarge
+    val choiceDescription = if (myChoice) stringResource(R.string.feed_my_choice) else null
+    Row(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+            if (choiceDescription != null) stateDescription = choiceDescription
+        },
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(DirectionIcons.of(option.direction)),
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(Sizes.icon),
+        Icon(
+            painter = painterResource(DirectionIcons.of(option.direction)),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(Sizes.icon),
+        )
+        Text(
+            option.label,
+            modifier = Modifier.width(Sizes.cardResultLabelWidth),
+            color = textColor,
+            style = labelStyle,
+            fontWeight = if (myChoice) FontWeight.Bold else null,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        CardResultBar(color, fraction, Modifier.weight(1f))
+        if (percent == null) {
+            Spacer(Modifier.width(Sizes.cardResultPercentWidth))
+        } else {
+            Text(
+                stringResource(R.string.feed_percentage, percent),
+                modifier = Modifier.width(Sizes.cardResultPercentWidth),
+                color = textColor,
+                style = labelStyle,
+                fontWeight = if (myChoice) FontWeight.Bold else FontWeight.Normal,
+                textAlign = TextAlign.End,
+                maxLines = 1,
             )
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // 뒷면은 요약입니다. 긴 선택지는 한 줄로 줄이고, 전체 글자는 "자세히 보기"(Result)에서 봅니다.
-                Text(
-                    option.label,
-                    modifier = Modifier.weight(1f, fill = false),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (myChoice) {
-                    Surface(shape = MaterialTheme.shapes.extraSmall, color = DirectionColors.tint(option.direction), contentColor = color) {
-                        // 작은 배지: 높이 20dp, 좌우 8dp, 글자는 가운데.
-                        Box(Modifier.height(Sizes.badge).padding(horizontal = Spacing.small), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.feed_my_choice), style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-            }
-            if (percent != null) {
-                Text(
-                    stringResource(R.string.feed_percentage, percent),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
         }
-        // 카드 뒷면은 선택지 4개가 들어가도록 공통 막대보다 얇게(6dp) 씁니다.
-        RatioBar(color = color, fraction = fraction, modifier = Modifier.height(Sizes.ratioBar))
+    }
+}
+
+@Composable
+private fun CardResultBar(color: Color, fraction: () -> Float, modifier: Modifier) {
+    Canvas(modifier.height(Sizes.cardResultBarHeight)) {
+        val progress = fraction().coerceIn(0f, 1f)
+        if (progress > 0f) {
+            val width = (size.width * progress).coerceAtLeast(size.height).coerceAtMost(size.width)
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width, 0f),
+                size = Size(width, size.height),
+                cornerRadius = CornerRadius(size.height / 2f),
+            )
+        }
     }
 }

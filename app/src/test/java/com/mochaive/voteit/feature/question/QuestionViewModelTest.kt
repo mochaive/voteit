@@ -28,9 +28,11 @@ class QuestionViewModelTest {
         interests = listOf("음식"),
     )
 
-    @Test fun startsWithTwoOptions() {
+    @Test fun startsWithTwoOptionsAndNoErrors() {
         val state = QuestionViewModel(FakeQuestionRepository()).uiState.value
         assertEquals(2, state.options.size)
+        assertFalse(state.showTitleError)
+        assertTrue(state.visibleEmptyOptionIndices.isEmpty())
         assertFalse(state.canPost)
         assertFalse(state.canRemoveOption)
         assertTrue(state.canAddOption)
@@ -59,6 +61,7 @@ class QuestionViewModelTest {
 
     @Test fun postConditions() {
         assertTrue(validState().canPost)
+        assertFalse(validState().copy(options = listOf("밥", " 밥 ")).canPost)
         assertFalse(validState().copy(title = " 짧음  ").canPost)
         assertTrue(validState().copy(title = "가".repeat(80)).canPost)
         assertFalse(validState().copy(title = "가".repeat(81)).canPost)
@@ -68,18 +71,62 @@ class QuestionViewModelTest {
         assertFalse(validState().copy(interests = listOf("음식", "게임", "여행")).canPost)
     }
 
-    @Test fun duplicateAndEmptyOptionsAreMarked() {
-        val state = validState().copy(options = listOf("밥", " 밥 ", "", "면"))
+    @Test fun duplicateOptionsAreMarkedImmediatelyButEmptyOptionsAreNotDuplicates() {
+        val state = QuestionUiState(options = listOf("밥", " 밥 ", "", " "))
         assertEquals(setOf(0, 1), state.duplicateOptionIndices)
-        assertEquals(setOf(2), state.emptyOptionIndices)
-        assertFalse(state.canPost)
     }
 
-    @Test fun titleTooShortHint() {
-        // 앞뒤 공백을 지운 뒤 셉니다 (PRD 6.2).
-        assertTrue(QuestionUiState(title = "  1234  ").isTitleTooShort)
-        assertTrue(QuestionUiState(title = "1234").isTitleTooShort)
-        assertFalse(QuestionUiState(title = "12345").isTitleTooShort)
+    @Test fun titleErrorAppearsAfterBlurAndClearsWhenValid() {
+        val viewModel = QuestionViewModel(FakeQuestionRepository())
+        viewModel.onTitleChange("  1234  ")
+        assertFalse(viewModel.uiState.value.showTitleError)
+
+        viewModel.onTitleBlur()
+        assertTrue(viewModel.uiState.value.showTitleError)
+
+        viewModel.onTitleChange("12345")
+        assertFalse(viewModel.uiState.value.showTitleError)
+    }
+
+    @Test fun onlyTheEmptyOptionThatLostFocusShowsAnError() {
+        val viewModel = QuestionViewModel(FakeQuestionRepository())
+        viewModel.onOptionChange(1, " ")
+        viewModel.onOptionBlur(1)
+        assertEquals(setOf(1), viewModel.uiState.value.visibleEmptyOptionIndices)
+
+        viewModel.onOptionChange(1, "밥")
+        assertTrue(viewModel.uiState.value.visibleEmptyOptionIndices.isEmpty())
+    }
+
+    @Test fun addedOptionStartsUntouched() {
+        val viewModel = QuestionViewModel(FakeQuestionRepository())
+        viewModel.onOptionBlur(1)
+        viewModel.addOption()
+        assertEquals(setOf(1), viewModel.uiState.value.visibleEmptyOptionIndices)
+    }
+
+    @Test fun removingOptionShiftsTouchedStateWithRemainingOptions() {
+        val viewModel = QuestionViewModel(FakeQuestionRepository())
+        viewModel.addOption()
+        viewModel.onOptionBlur(0)
+        viewModel.onOptionBlur(2)
+
+        viewModel.removeOption(0)
+        assertEquals(setOf(1), viewModel.uiState.value.visibleEmptyOptionIndices)
+    }
+
+    @Test fun blurringFieldsDoesNotChangeWhetherTheyCanBePosted() {
+        val viewModel = QuestionViewModel(FakeQuestionRepository())
+        viewModel.onTitleBlur()
+        viewModel.onOptionBlur(0)
+        viewModel.onOptionBlur(1)
+        assertFalse(viewModel.uiState.value.canPost)
+
+        viewModel.onTitleChange("점심 메뉴 골라 주세요")
+        viewModel.onOptionChange(0, "밥")
+        viewModel.onOptionChange(1, "면")
+        viewModel.onInterestsChange(listOf("음식"))
+        assertTrue(viewModel.uiState.value.canPost)
     }
 
     @Test fun postSendsTrimmedInputAndClears() {
@@ -94,6 +141,8 @@ class QuestionViewModelTest {
         viewModel.onOptionChange(0, " 밥")
         viewModel.onOptionChange(1, "면 ")
         viewModel.onInterestsChange(listOf("음식"))
+        viewModel.onTitleBlur()
+        viewModel.onOptionBlur(0)
         viewModel.post(onError = {})
 
         assertEquals(listOf(NewQuestion("점심 메뉴 골라 주세요", listOf("음식"), listOf("밥", "면"))), sent)
@@ -101,6 +150,8 @@ class QuestionViewModelTest {
         assertTrue(state.isPosted)
         assertEquals("", state.title)
         assertEquals(listOf("", ""), state.options)
+        assertFalse(state.showTitleError)
+        assertTrue(state.visibleEmptyOptionIndices.isEmpty())
     }
 
     @Test fun postFailureKeepsInput() {
