@@ -1,6 +1,6 @@
 package com.mochaive.voteit.feature.result
 
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -247,7 +247,7 @@ private fun QuestionHeader(question: Question, modifier: Modifier = Modifier) {
 }
 
 /**
- * 선택지 행. 모든 행이 같은 테두리와 여백을 쓰고, 내 선택만 테두리 색이 방향 색으로 바뀝니다.
+ * 선택지 행. 행은 테두리 없이 옅은 회색 바탕을 채우고, 내 선택만 방향 색을 옅게 깐 바탕으로 바뀝니다.
  * 머리줄은 Feed 카드 뒷면과 같이 방향 색 아이콘, 선택지 텍스트, 그 아래 "내 선택"입니다.
  */
 @Composable
@@ -258,11 +258,11 @@ private fun OptionRow(
     bar: (@Composable () -> Unit)? = null,
 ) {
     val color = DirectionColors.of(option.direction)
-    val borderColor = if (myChoice) color else MaterialTheme.colorScheme.outlineVariant
+    val fill = if (myChoice) DirectionColors.tint(option.direction) else MaterialTheme.colorScheme.surfaceVariant
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .border(Sizes.border, borderColor, MaterialTheme.shapes.small)
+            .background(fill, MaterialTheme.shapes.small)
             .padding(horizontal = Spacing.medium, vertical = Spacing.small),
         verticalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
