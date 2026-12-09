@@ -73,11 +73,6 @@ private fun LoginContent(
             verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             VoteitLogo(size = Sizes.logoMarkLarge)
-            Text(
-                stringResource(R.string.login_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
         VoteitTextField(
             value = state.email,

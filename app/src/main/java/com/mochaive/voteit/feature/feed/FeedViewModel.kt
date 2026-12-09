@@ -51,7 +51,8 @@ data class FeedUiState(
     val current: FeedItem? get() = items.getOrNull(index)
     val currentFront: Question? get() = current?.takeIf { it.voted == null }?.question
     val currentBack: VotedCard? get() = current?.voted
-    val hasPrevious: Boolean get() = index > 0 && current != null
+    /** 빈 피드(마지막 카드 다음)에서도 아래로 밀면 마지막 질문으로 돌아갑니다 (PRD 5.10). */
+    val hasPrevious: Boolean get() = index > 0
     val hasNext: Boolean get() = current != null && index < items.lastIndex
 }
 

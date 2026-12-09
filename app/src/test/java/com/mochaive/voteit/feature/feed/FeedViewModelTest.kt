@@ -392,13 +392,14 @@ class FeedViewModelTest {
         assertEquals(held.size, end.index)
         assertEquals(held, end.items)
         assertNull(end.current)
-        assertFalse(end.hasPrevious)
+        assertTrue(end.hasPrevious)
         assertFalse(end.hasNext)
         assertFalse(end.isLoadingMore)
         assertFalse(end.isError)
         model.next()
-        model.previous()
         assertEquals(end, model.uiState.value)
+        model.previous()
+        assertEquals(held.last(), model.uiState.value.current)
         assertEquals(2, calls.size)
     }
 

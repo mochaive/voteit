@@ -25,13 +25,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -121,10 +116,12 @@ fun FeedScreen(
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().then(guide.touchModifier())) {
         val layout = cardLayout(maxWidth, maxHeight, pagePadding)
         val slidePx = with(LocalDensity.current) { layout.peekShift.roundToPx() }
+        // 빈 피드에서는 위로 밀면 새로고침, 아래로 밀면 이전 질문입니다 (PRD 5.10). 가운데 카드가 없으므로 어디서 밀어도 받습니다.
+        val atEnd = state.current == null && !state.isError && !state.isLoadingMore && !state.isRefreshing
         val pageSwipe = Modifier.pageSwipe(
-            enabled = state.current != null && state.votingDirection == null,
-            layout = layout,
-            onNext = viewModel::next,
+            enabled = (state.current != null || atEnd) && state.votingDirection == null,
+            layout = layout.takeIf { state.current != null },
+            onNext = { if (atEnd) viewModel.refresh() else viewModel.next() },
             onPrevious = { if (state.hasPrevious) viewModel.previous() },
         )
         when {
@@ -178,9 +175,9 @@ fun FeedScreen(
                                 onOpenResult = { onOpenResult(item.question.id) },
                             )
                         }
-                        state.isLoadingMore -> LoadingView(Modifier.padding(pagePadding))
+                        state.isLoadingMore || state.isRefreshing -> LoadingView(Modifier.padding(pagePadding))
                         state.isError -> ErrorView(onRetry = viewModel::retry, modifier = Modifier.padding(pagePadding))
-                        else -> EmptyFeed(state.isRefreshing, viewModel::refresh, onCreateQuestion, Modifier.padding(pagePadding))
+                        else -> EmptyFeed(onCreateQuestion, Modifier.padding(pagePadding))
                     }
                 }
             }
@@ -202,7 +199,7 @@ fun FeedScreen(
 @Composable
 private fun Modifier.pageSwipe(
     enabled: Boolean,
-    layout: CardLayout,
+    layout: CardLayout?,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
 ): Modifier {
@@ -213,17 +210,20 @@ private fun Modifier.pageSwipe(
     return pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
+            // 카드 위에서 시작한 드래그는 카드가 처리합니다. [layout]이 없으면(빈 피드) 모두 여기서 받습니다.
             val card = currentLayout
-            val cardWidth = card.width.toPx()
-            val cardHeight = card.height.toPx()
-            val cardRect = Rect(
-                offset = Offset(
-                    (size.width - cardWidth) / 2f,
-                    (size.height - cardHeight) / 2f + card.centerShift.toPx(),
-                ),
-                size = Size(cardWidth, cardHeight),
-            )
-            if (cardRect.contains(down.position)) return@awaitEachGesture
+            if (card != null) {
+                val cardWidth = card.width.toPx()
+                val cardHeight = card.height.toPx()
+                val cardRect = Rect(
+                    offset = Offset(
+                        (size.width - cardWidth) / 2f,
+                        (size.height - cardHeight) / 2f + card.centerShift.toPx(),
+                    ),
+                    size = Size(cardWidth, cardHeight),
+                )
+                if (cardRect.contains(down.position)) return@awaitEachGesture
+            }
             var last = down
             do {
                 val event = awaitPointerEvent()
@@ -238,28 +238,13 @@ private fun Modifier.pageSwipe(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EmptyFeed(
-    isRefreshing: Boolean,
-    onRefresh: () -> Unit,
-    onCreateQuestion: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val pageHeight = maxHeight
-        PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            EmptyView(
-                message = stringResource(R.string.feed_empty),
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = pageHeight),
-                subMessage = stringResource(R.string.feed_empty_hint),
-                actionLabel = stringResource(R.string.feed_create_question),
-                onAction = onCreateQuestion,
-            )
-        }
-    }
+private fun EmptyFeed(onCreateQuestion: () -> Unit, modifier: Modifier = Modifier) {
+    EmptyView(
+        message = stringResource(R.string.feed_empty),
+        modifier = modifier.fillMaxSize(),
+        subMessage = stringResource(R.string.feed_empty_hint),
+        actionLabel = stringResource(R.string.feed_create_question),
+        onAction = onCreateQuestion,
+    )
 }
