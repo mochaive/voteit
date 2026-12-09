@@ -1,6 +1,7 @@
 package com.mochaive.voteit.integration
 
 import com.mochaive.voteit.core.model.Direction
+import com.mochaive.voteit.core.model.Gender
 import com.mochaive.voteit.core.model.NewOpinion
 import com.mochaive.voteit.core.model.ResultAccess
 import kotlinx.coroutines.runBlocking
@@ -20,12 +21,15 @@ class ProfileIntegrationTest {
 
     @Test fun saveProfileCompletesItAndUpdateInterestsKeepsNickname() = runBlocking {
         val account = TestAccount.signUp()
-        account.profile.saveProfile("테스트닉", listOf("음식", "게임"))
+        account.profile.saveProfile("테스트닉", listOf("음식", "게임"), 2000, Gender.UNDISCLOSED, "KR")
 
         val saved = account.profile.getMyProfile()!!
         assertTrue(saved.isComplete)
         assertEquals("테스트닉", saved.nickname)
         assertEquals(listOf("음식", "게임"), saved.interests)
+        assertEquals(2000, saved.birthYear)
+        assertEquals(Gender.UNDISCLOSED, saved.gender)
+        assertEquals("KR", saved.country)
 
         account.profile.updateInterests(listOf("여행"))
         val updated = account.profile.getMyProfile()!!

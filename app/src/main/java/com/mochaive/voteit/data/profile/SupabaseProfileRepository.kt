@@ -1,5 +1,6 @@
 package com.mochaive.voteit.data.profile
 
+import com.mochaive.voteit.core.model.Gender
 import com.mochaive.voteit.core.model.MyOpinion
 import com.mochaive.voteit.core.model.MyQuestion
 import com.mochaive.voteit.core.model.MyVote
@@ -9,8 +10,10 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
@@ -23,12 +26,22 @@ class SupabaseProfileRepository(private val client: SupabaseClient) : ProfileRep
         }.decodeSingleOrNull<Profile>() ?: Profile(userId)
     }
 
-    override suspend fun saveProfile(nickname: String, interests: List<String>) {
+    override suspend fun saveProfile(
+        nickname: String,
+        interests: List<String>,
+        birthYear: Int,
+        gender: Gender,
+        country: String,
+    ) {
         val userId = checkNotNull(currentUserId()) { "로그인이 필요합니다" }
+        // 가입 트리거가 생성한 행에 본인 UPDATE만 허용됩니다.
         client.postgrest.from(PROFILES).update(
             buildJsonObject {
                 put("nickname", nickname)
                 putJsonArray("interests") { interests.forEach { add(JsonPrimitive(it)) } }
+                put("birth_year", birthYear)
+                put("gender", Json.encodeToJsonElement(gender))
+                put("country", country)
             },
         ) {
             filter { eq("id", userId) }

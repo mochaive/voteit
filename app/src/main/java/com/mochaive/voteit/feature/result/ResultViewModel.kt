@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mochaive.voteit.VoteitApp
 import com.mochaive.voteit.core.model.ResultAccess
+import com.mochaive.voteit.core.model.VoterStatsDimension
 import com.mochaive.voteit.data.result.ResultRepository
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
@@ -22,7 +23,14 @@ data class ResultUiState(
     val access: ResultAccess? = null,
     val isLoading: Boolean = true,
     val isError: Boolean = false,
+    val voterStats: VoterStatsUiState? = null,
 )
+
+sealed interface VoterStatsUiState {
+    data object Loading : VoterStatsUiState
+    data object Error : VoterStatsUiState
+    data class Ready(val dimensions: List<VoterStatsDimension>) : VoterStatsUiState
+}
 
 class ResultViewModel(
     private val resultRepository: ResultRepository,
@@ -36,14 +44,20 @@ class ResultViewModel(
     fun load() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, isError = false) }
-            try {
-                val access = resultRepository.getResult(questionId)
-                _uiState.value = ResultUiState(access = access, isLoading = false)
+            val access = try {
+                resultRepository.getResult(questionId)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
                 _uiState.update { it.copy(isLoading = false, isError = true) }
+                return@launch
             }
+            _uiState.value = ResultUiState(
+                access = access,
+                isLoading = false,
+                voterStats = if (access is ResultAccess.Visible) VoterStatsUiState.Loading else null,
+            )
+            if (access is ResultAccess.Visible) loadVoterStats()
         }
     }
 
@@ -52,12 +66,33 @@ class ResultViewModel(
         viewModelScope.launch {
             try {
                 val access = resultRepository.getResult(questionId)
-                _uiState.update { it.copy(access = access) }
+                val becameVisible = access is ResultAccess.Visible && _uiState.value.access !is ResultAccess.Visible
+                _uiState.update { it.copy(access = access, voterStats = it.voterStats.takeIf { access is ResultAccess.Visible }) }
+                if (becameVisible) loadVoterStats()
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
             }
         }
+    }
+
+    fun retryVoterStats() {
+        viewModelScope.launch {
+            if (_uiState.value.voterStats == VoterStatsUiState.Error) loadVoterStats()
+        }
+    }
+
+    private suspend fun loadVoterStats() {
+        if (_uiState.value.access !is ResultAccess.Visible) return
+        _uiState.update { it.copy(voterStats = VoterStatsUiState.Loading) }
+        val stats = try {
+            resultRepository.getVoterStats(questionId)?.takeUnless { it.locked }?.let { VoterStatsUiState.Ready(it.dimensions) }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            VoterStatsUiState.Error
+        }
+        _uiState.update { if (it.access is ResultAccess.Visible) it.copy(voterStats = stats) else it }
     }
 
     companion object {
