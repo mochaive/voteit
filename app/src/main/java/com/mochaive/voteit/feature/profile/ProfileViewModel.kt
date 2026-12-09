@@ -21,9 +21,6 @@ import kotlinx.coroutines.launch
 /** PRD 7.2: 목록 탭. 처음에는 "투표". */
 enum class ProfileTab { Votes, Opinions, Questions }
 
-/** PRD 2.4: 사용자 관심사는 1~3개. */
-const val PROFILE_INTEREST_MAX = 3
-
 data class ProfileUiState(
     val profile: Profile? = null,
     val votes: List<MyVote> = emptyList(),
@@ -77,7 +74,7 @@ class ProfileViewModel(
      * 새 관심사는 다음에 피드를 불러올 때부터 순서에 반영됩니다.
      */
     fun saveInterests(interests: List<String>, onSaved: () -> Unit, onError: () -> Unit) {
-        if (_uiState.value.isSavingInterests || interests.size !in 1..PROFILE_INTEREST_MAX) return
+        if (_uiState.value.isSavingInterests || interests.isEmpty()) return
         _uiState.update { it.copy(isSavingInterests = true) }
         viewModelScope.launch {
             try {

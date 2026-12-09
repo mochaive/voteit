@@ -124,7 +124,7 @@ private fun ProfileContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.profile_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.profile_title), style = MaterialTheme.typography.headlineSmall)
             TextButton(onClick = onSignOut, enabled = !state.isSigningOut) {
                 Text(stringResource(R.string.profile_sign_out))
             }
@@ -177,7 +177,8 @@ private fun ProfileTab.labelRes(): Int = when (this) {
 @Composable
 private fun ProfileHeader(profile: Profile?, onEditInterests: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium, vertical = Spacing.medium),
+        modifier = Modifier.fillMaxWidth()
+            .padding(start = Spacing.medium, end = Spacing.medium, top = Spacing.large, bottom = Spacing.medium),
         verticalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
         Text(profile?.nickname.orEmpty(), style = MaterialTheme.typography.headlineMedium)
@@ -305,7 +306,7 @@ private fun InterestEditSheet(
                 .padding(bottom = Spacing.medium),
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
-            InterestSelector(selected = selected, max = PROFILE_INTEREST_MAX, onSelectedChange = { selected = it })
+            InterestSelector(selected = selected, onSelectedChange = { selected = it })
             VoteitButton(
                 text = stringResource(R.string.profile_save),
                 onClick = { onSave(selected, close) },

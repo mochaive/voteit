@@ -1,5 +1,6 @@
 package com.mochaive.voteit.feature.question
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +52,8 @@ import com.mochaive.voteit.core.model.directionsFor
 @Composable
 fun QuestionScreen(
     onPosted: () -> Unit,
+    /** 하단 탭의 자리. 내용은 하단 탭 뒤까지 이어지고, 스크롤 맨 아래에 이만큼 여백을 둡니다. */
+    contentPadding: PaddingValues = PaddingValues(),
     viewModel: QuestionViewModel = viewModel(factory = QuestionViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -67,6 +70,7 @@ fun QuestionScreen(
         onRemoveOption = viewModel::removeOption,
         onInterestsChange = viewModel::onInterestsChange,
         onPost = { viewModel.post(onError = { showSnackbar(postFailed) }) },
+        contentPadding = contentPadding,
     )
 }
 
@@ -79,19 +83,22 @@ private fun QuestionContent(
     onRemoveOption: (Int) -> Unit,
     onInterestsChange: (List<String>) -> Unit,
     onPost: () -> Unit,
+    contentPadding: PaddingValues,
 ) {
     val directions = directionsFor(state.options.size)
     Column(modifier = Modifier.fillMaxSize().imePadding()) {
         Text(
             stringResource(R.string.question_title),
-            modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.medium),
-            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(start = Spacing.medium, end = Spacing.medium, top = Spacing.medium, bottom = Spacing.large),
+            style = MaterialTheme.typography.headlineSmall,
         )
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.medium),
+                .padding(horizontal = Spacing.medium)
+                // 맨 아래까지 스크롤하면 마지막 요소가 하단 탭 위에 오도록 탭 높이만큼 여백을 둡니다.
+                .padding(bottom = contentPadding.calculateBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(Spacing.large),
         ) {
             VoteitTextField(
@@ -273,6 +280,7 @@ private fun QuestionPreview() {
             onRemoveOption = {},
             onInterestsChange = {},
             onPost = {},
+            contentPadding = PaddingValues(),
         )
     }
 }

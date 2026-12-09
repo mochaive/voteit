@@ -2,6 +2,7 @@ package com.mochaive.voteit.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -124,11 +125,15 @@ fun VoteitNavHost(startRoute: NavKey) {
                         )
                     }
                     entry<Routes.Question> {
-                        Box(padded) {
-                            QuestionScreen(onPosted = {
-                                replaceStack(listOf(Routes.Feed()))
-                                showSnackbar(postedMessage)
-                            })
+                        // 질문 만들기는 내용이 하단 탭 뒤까지 이어집니다. 탭 둘레는 투명하게 비쳐 보입니다 (PRD 6.2).
+                        Box(Modifier.padding(top = innerPadding.calculateTopPadding())) {
+                            QuestionScreen(
+                                onPosted = {
+                                    replaceStack(listOf(Routes.Feed()))
+                                    showSnackbar(postedMessage)
+                                },
+                                contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding()),
+                            )
                         }
                     }
                     entry<Routes.Profile> {
