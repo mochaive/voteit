@@ -17,9 +17,6 @@ import kotlinx.coroutines.launch
 const val NICKNAME_MIN_LENGTH = 2
 const val NICKNAME_MAX_LENGTH = 12
 
-/** PRD 2.4: 사용자 관심사는 1~3개. */
-const val PROFILE_INTERESTS_MAX = 3
-
 /** PRD 4.2 닉네임 조건. */
 fun isValidNickname(nickname: String): Boolean = nickname.trim().length in NICKNAME_MIN_LENGTH..NICKNAME_MAX_LENGTH
 

@@ -73,7 +73,6 @@ private fun ProfileSetupContent(
             Text(stringResource(R.string.profilesetup_interests), style = MaterialTheme.typography.titleSmall)
             InterestSelector(
                 selected = state.interests,
-                max = PROFILE_INTERESTS_MAX,
                 onSelectedChange = onInterestsChange,
             )
         }

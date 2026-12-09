@@ -19,9 +19,27 @@ object Sizes {
 
     /** 강조·투표 중 카드의 방향 색 테두리. */
     val borderActive = 2.dp
-    val cardMaxWidth = 360.dp
-    val cardMaxHeight = 456.dp
 
-    /** 피드 좌우 선택지 라벨의 최대 폭. */
-    val sideLabelMaxWidth = 108.dp
+    /** 피드 카드 최대 폭. 높이는 폭에 비율을 곱해 정합니다 (글이 중심인 작은 카드). */
+    val cardMaxWidth = 260.dp
+
+    /** 피드 상단 로고 크기. */
+    val logoMark = 32.dp
+
+    /** 로그인 화면 로고 크기. */
+    val logoMarkLarge = 72.dp
+
+    /** 피드 카드를 끄는 동안 카드 대신 손가락을 따라가는 작은 사각형. 피드 로고([logoMark])보다 조금 큽니다. */
+    val dragToken = 40.dp
+
+    /** 떠 있는 하단 탭의 높이, 탭 하나의 폭, 그림자, 아이콘 크기. */
+    val tabBarHeight = 64.dp
+    val tabItemWidth = 88.dp
+    val tabBarShadow = 8.dp
+    val tabIcon = 24.dp
+
+    /** 칩 높이(Material 3 칩 32dp), 작은 배지 높이, 카드 뒷면 비율 막대 두께. */
+    val chip = 32.dp
+    val badge = 20.dp
+    val ratioBar = 6.dp
 }

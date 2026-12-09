@@ -26,7 +26,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mochaive.voteit.R
 import com.mochaive.voteit.core.designsystem.component.VoteitButton
+import com.mochaive.voteit.core.designsystem.component.VoteitLogo
 import com.mochaive.voteit.core.designsystem.component.VoteitTextField
+import com.mochaive.voteit.core.designsystem.theme.Sizes
 import com.mochaive.voteit.core.designsystem.theme.Spacing
 import com.mochaive.voteit.core.designsystem.theme.VoteitTheme
 import com.mochaive.voteit.data.auth.AuthFailure
@@ -70,16 +72,7 @@ private fun LoginContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
-            Text(
-                stringResource(R.string.login_title),
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                stringResource(R.string.login_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            VoteitLogo(size = Sizes.logoMarkLarge)
         }
         VoteitTextField(
             value = state.email,

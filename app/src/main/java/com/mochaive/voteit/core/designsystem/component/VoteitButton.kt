@@ -1,6 +1,5 @@
 package com.mochaive.voteit.core.designsystem.component
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,8 +9,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,7 +20,7 @@ import com.mochaive.voteit.core.designsystem.theme.Spacing
 import com.mochaive.voteit.core.designsystem.theme.VoteitTheme
 
 /**
- * 화면의 주 버튼: 거의 검은색 알약 모양. [loading]이면 버튼을 비활성화하고 진행 표시를 보여 줍니다 (PRD 2.5).
+ * 화면의 주 버튼: 먹색 바탕에 모서리를 작게 둥글린 사각형. [loading]이면 버튼을 비활성화하고 진행 표시를 보여 줍니다 (PRD 2.5).
  */
 @Composable
 fun VoteitButton(
@@ -35,6 +34,7 @@ fun VoteitButton(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().height(Sizes.button),
         enabled = enabled && !loading,
+        shape = MaterialTheme.shapes.medium,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.secondary,
             contentColor = MaterialTheme.colorScheme.onSecondary,
@@ -53,22 +53,25 @@ fun VoteitButton(
 }
 
 /**
- * 보조 버튼: 연보라 테두리와 보라 글자의 알약 모양. 화면 너비에 맞추지 않습니다.
+ * 보조 버튼: 테두리 없이 옅은 회색 바탕에 산호색 글자, 모서리를 작게 둥글린 사각형. 화면 너비에 맞추지 않습니다.
  * 예: 빈 상태·오류의 버튼, "자세히 보기", "선택지 추가".
  */
 @Composable
-fun VoteitOutlinedButton(
+fun VoteitTonalButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    OutlinedButton(
+    FilledTonalButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        border = BorderStroke(Sizes.border, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+        shape = MaterialTheme.shapes.medium,
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.primary,
+        ),
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge)
     }
@@ -82,7 +85,7 @@ private fun VoteitButtonPreview() {
             VoteitButton(text = "로그인", onClick = {})
             VoteitButton(text = "로그인", onClick = {}, enabled = false)
             VoteitButton(text = "로그인", onClick = {}, loading = true)
-            VoteitOutlinedButton(text = "다시 시도", onClick = {})
+            VoteitTonalButton(text = "다시 시도", onClick = {})
         }
     }
 }

@@ -48,7 +48,7 @@ fun EmptyView(
             )
         }
         if (actionLabel != null && onAction != null) {
-            VoteitOutlinedButton(text = actionLabel, onClick = onAction)
+            VoteitTonalButton(text = actionLabel, onClick = onAction)
         }
     }
 }

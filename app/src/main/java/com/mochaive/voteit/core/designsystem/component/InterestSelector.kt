@@ -28,12 +28,12 @@ fun toggleInterest(selected: List<String>, interest: String, max: Int): List<Str
 
 /**
  * PRD 2.4: 관심사 선택. 칩을 누르면 선택과 해제가 바뀝니다.
- * 최대 개수를 넘겨 고르면 선택하지 않고 "최대 N개까지 고를 수 있어요" 스낵바를 띄웁니다.
+ * 최대 개수를 넘겨 고르면 선택하지 않고 "최대 N개까지 고를 수 있어요" 스낵바를 띄웁니다. [max]를 주지 않으면 개수 제한이 없습니다.
  */
 @Composable
 fun InterestSelector(
     selected: List<String>,
-    max: Int,
+    max: Int = INTERESTS.size,
     onSelectedChange: (List<String>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
