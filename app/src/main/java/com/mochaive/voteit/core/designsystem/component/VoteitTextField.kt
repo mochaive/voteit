@@ -11,6 +11,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -44,7 +46,8 @@ fun VoteitTextField(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        // 안내 문구는 입력하면 사라지므로, 화면 읽기 프로그램이 읽을 칸 이름은 따로 남깁니다.
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = label },
         placeholder = { Text(placeholder ?: label) },
         supportingText = bottomText?.let { { Text(it) } },
         isError = errorText != null,
