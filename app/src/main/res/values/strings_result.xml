@@ -13,4 +13,20 @@
     <string name="result_locked">투표하면 결과를 볼 수 있어요</string>
     <string name="result_go_vote">투표하러 가기</string>
     <string name="result_not_found">질문을 찾을 수 없어요</string>
+    <string name="result_stats_age">연령</string>
+    <string name="result_stats_gender">성별</string>
+    <string name="result_stats_country">국가</string>
+    <string name="result_stats_teens_or_under">10대 이하</string>
+    <string name="result_stats_20s">20대</string>
+    <string name="result_stats_30s">30대</string>
+    <string name="result_stats_40s_plus">40대 이상</string>
+    <string name="result_stats_male">남성</string>
+    <string name="result_stats_female">여성</string>
+    <string name="result_stats_undisclosed">밝히지 않음</string>
+    <string name="result_stats_other">기타</string>
+    <string name="result_stats_unknown">미입력</string>
+    <string name="result_stats_count">%1$d명</string>
+    <string name="result_stats_suppressed">5명 미만</string>
+    <string name="result_stats_hidden">응답자가 적어 통계를 표시하지 않습니다</string>
+    <string name="result_stats_empty">아직 투표한 사람이 없습니다</string>
 </resources>

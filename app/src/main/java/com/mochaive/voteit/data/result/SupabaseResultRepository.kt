@@ -3,6 +3,7 @@ package com.mochaive.voteit.data.result
 import com.mochaive.voteit.core.model.Question
 import com.mochaive.voteit.core.model.ResultAccess
 import com.mochaive.voteit.core.model.VoteResult
+import com.mochaive.voteit.core.model.VoterStats
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.json.Json
@@ -18,6 +19,11 @@ class SupabaseResultRepository(private val client: SupabaseClient) : ResultRepos
     override suspend fun getResult(questionId: String): ResultAccess? {
         val result = client.postgrest.rpc("get_result", buildJsonObject { put("question_id", questionId) })
         return parseResult(result.data)
+    }
+
+    override suspend fun getVoterStats(questionId: String): VoterStats? {
+        val result = client.postgrest.rpc("get_voter_stats", buildJsonObject { put("p_question_id", questionId) })
+        return json.decodeFromString<VoterStats?>(result.data)
     }
 }
 

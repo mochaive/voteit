@@ -1,14 +1,18 @@
 package com.mochaive.voteit.feature.result
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -17,16 +21,22 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -50,9 +60,12 @@ import com.mochaive.voteit.core.model.OptionCount
 import com.mochaive.voteit.core.model.Question
 import com.mochaive.voteit.core.model.ResultAccess
 import com.mochaive.voteit.core.model.VoteResult
+import com.mochaive.voteit.core.model.VoterStatsDimension
+import com.mochaive.voteit.core.model.VoterStatsGroup
 import com.mochaive.voteit.data.FakeData
 import com.mochaive.voteit.feature.opinion.OpinionList
 import com.mochaive.voteit.feature.opinion.OpinionSheet
+import kotlin.math.roundToInt
 
 @Composable
 fun ResultScreen(
@@ -67,6 +80,7 @@ fun ResultScreen(
         state = state,
         onBack = onBack,
         onRetry = viewModel::load,
+        onRetryVoterStats = viewModel::retryVoterStats,
         onGoVote = { onGoVote(questionId) },
         onWriteOpinion = { showOpinion = true },
         opinionList = { modifier -> OpinionList(questionId = questionId, modifier = modifier) },
@@ -84,6 +98,7 @@ fun ResultScreen(
 
 /**
  * 간격 규칙: 한 묶음 안은 [Spacing.small], 묶음(질문 / 결과 / 의견) 사이는 [Spacing.large].
+ * 결과와 인구 통계는 함께 스크롤하고, 의견 목록은 화면 높이 안에서 자체 스크롤을 유지합니다.
  * 화면 좌우 여백은 [Spacing.medium]이고, 하단 주 버튼도 같은 여백에 맞춥니다.
  */
 @Composable
@@ -91,6 +106,7 @@ private fun ResultContent(
     state: ResultUiState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    onRetryVoterStats: () -> Unit,
     onGoVote: () -> Unit,
     onWriteOpinion: () -> Unit,
     opinionList: @Composable (Modifier) -> Unit,
@@ -103,7 +119,7 @@ private fun ResultContent(
                 state.isLoading -> LoadingView()
                 state.isError -> ErrorView(onRetry = onRetry)
                 else -> when (access) {
-                    is ResultAccess.Visible -> VisibleResult(access.result, opinionList)
+                    is ResultAccess.Visible -> VisibleResult(access.result, state.voterStats, onRetryVoterStats, opinionList)
                     is ResultAccess.Locked -> LockedResult(access.question)
                     // PRD 9.4: 질문을 찾을 수 없으면 오류 대신 안내와 "돌아가기"
                     null -> EmptyView(
@@ -149,10 +165,17 @@ private fun BottomButton(text: String, onClick: () -> Unit) {
 
 /** PRD 9.2: 권한이 있을 때. */
 @Composable
-private fun VisibleResult(result: VoteResult, opinionList: @Composable (Modifier) -> Unit) {
+private fun VisibleResult(
+    result: VoteResult,
+    voterStats: VoterStatsUiState?,
+    onRetryVoterStats: () -> Unit,
+    opinionList: @Composable (Modifier) -> Unit,
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val counts = result.counts.associate { it.optionId to it.count }
+    val options = result.question.options.sortedBy { it.position }
+    val maxOpinionHeight = maxHeight
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.medium),
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.medium),
         verticalArrangement = Arrangement.spacedBy(Spacing.large),
     ) {
         QuestionHeader(result.question, modifier = Modifier.padding(top = Spacing.small))
@@ -161,7 +184,7 @@ private fun VisibleResult(result: VoteResult, opinionList: @Composable (Modifier
             if (result.participantCount == 0) {
                 SecondaryText(stringResource(R.string.result_no_votes))
             } else {
-                result.question.options.sortedBy { it.position }.forEach { option ->
+                options.forEach { option ->
                     val count = counts[option.id] ?: 0
                     OptionRow(
                         option = option,
@@ -171,6 +194,7 @@ private fun VisibleResult(result: VoteResult, opinionList: @Composable (Modifier
                             RatioBar(
                                 color = DirectionColors.of(option.direction),
                                 fraction = { count.toFloat() / result.participantCount },
+                                trackColor = MaterialTheme.colorScheme.surface,
                             )
                         },
                     )
@@ -182,12 +206,13 @@ private fun VisibleResult(result: VoteResult, opinionList: @Composable (Modifier
             )
         }
 
+        if (voterStats != null) {
+            VoterStatsSection(result.question.id, options, voterStats, onRetryVoterStats)
+        }
+
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             Text(
                 stringResource(R.string.result_opinion_count, result.opinionCount),
                 modifier = Modifier.semantics { heading() },
@@ -196,7 +221,82 @@ private fun VisibleResult(result: VoteResult, opinionList: @Composable (Modifier
             if (result.opinionCount == 0) {
                 SecondaryText(stringResource(R.string.result_no_opinions))
             } else {
-                opinionList(Modifier.weight(1f))
+                opinionList(Modifier.heightIn(max = maxOpinionHeight))
+            }
+        }
+    }
+}
+
+private enum class StatsTab(val key: String, val label: Int) {
+    AGE("age", R.string.result_stats_age),
+    GENDER("gender", R.string.result_stats_gender),
+    COUNTRY("country", R.string.result_stats_country),
+}
+
+@Composable
+private fun VoterStatsSection(
+    questionId: String,
+    options: List<Option>,
+    state: VoterStatsUiState,
+    onRetry: () -> Unit,
+) {
+    var selected by rememberSaveable(questionId) { mutableStateOf(StatsTab.AGE) }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        PrimaryTabRow(selectedTabIndex = selected.ordinal) {
+            StatsTab.entries.forEach { tab ->
+                Tab(
+                    selected = tab == selected,
+                    onClick = { selected = tab },
+                    text = { Text(stringResource(tab.label)) },
+                )
+            }
+        }
+        when (state) {
+            VoterStatsUiState.Loading -> LoadingView(modifier = Modifier.padding(vertical = Spacing.medium))
+            VoterStatsUiState.Error -> ErrorView(onRetry = onRetry)
+            is VoterStatsUiState.Ready -> {
+                val dimension = state.dimensions.firstOrNull { it.dimension == selected.key }
+                when {
+                    dimension?.hidden == true -> SecondaryText(stringResource(R.string.result_stats_hidden))
+                    dimension == null || dimension.groups.isEmpty() -> SecondaryText(stringResource(R.string.result_stats_empty))
+                    else -> dimension.groups.forEach { VoterStatsRow(it, options) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoterStatsRow(group: VoterStatsGroup, options: List<Option>) {
+    val resources = LocalResources.current
+    val participantCount = group.participantCount
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            Text(
+                voterStatsGroupLabel(group.key, resources::getString),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (group.suppressed) {
+                SecondaryText(stringResource(R.string.result_stats_suppressed))
+            } else if (participantCount != null) {
+                SecondaryText(stringResource(R.string.result_stats_count, participantCount))
+            }
+        }
+        if (!group.suppressed && participantCount != null) {
+            Row(Modifier.fillMaxWidth().height(Spacing.small).clip(MaterialTheme.shapes.small)) {
+                options.forEach { option ->
+                    val fraction = voterStatsRatio(group.counts, option.id, participantCount)
+                    if (fraction > 0f) {
+                        Box(
+                            Modifier.weight(fraction).fillMaxSize().background(DirectionColors.of(option.direction))
+                                .semantics {
+                                    val percent = resources.getString(R.string.result_percent, (fraction * 100).roundToInt())
+                                    contentDescription = "${option.label} $percent"
+                                },
+                        )
+                    }
+                }
             }
         }
     }
@@ -247,7 +347,7 @@ private fun QuestionHeader(question: Question, modifier: Modifier = Modifier) {
 }
 
 /**
- * 선택지 행. 모든 행이 같은 테두리와 여백을 쓰고, 내 선택만 테두리 색이 방향 색으로 바뀝니다.
+ * 선택지 행. 행은 테두리 없이 옅은 회색 바탕을 채우고, 내 선택만 방향 색을 옅게 깐 바탕으로 바뀝니다.
  * 머리줄은 Feed 카드 뒷면과 같이 방향 색 아이콘, 선택지 텍스트, 그 아래 "내 선택"입니다.
  */
 @Composable
@@ -258,11 +358,11 @@ private fun OptionRow(
     bar: (@Composable () -> Unit)? = null,
 ) {
     val color = DirectionColors.of(option.direction)
-    val borderColor = if (myChoice) color else MaterialTheme.colorScheme.outlineVariant
+    val fill = if (myChoice) DirectionColors.tint(option.direction) else MaterialTheme.colorScheme.surfaceVariant
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .border(Sizes.border, borderColor, MaterialTheme.shapes.small)
+            .background(fill, MaterialTheme.shapes.small)
             .padding(horizontal = Spacing.medium, vertical = Spacing.small),
         verticalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
@@ -347,9 +447,25 @@ private fun ResultVisiblePreview() {
                     ),
                 ),
                 isLoading = false,
+                voterStats = VoterStatsUiState.Ready(
+                    listOf(
+                        VoterStatsDimension(
+                            dimension = "age",
+                            hidden = false,
+                            groups = listOf(
+                                VoterStatsGroup("20s", 16, question.options.zip(listOf(8, 6, 2)) { option, count ->
+                                    OptionCount(option.id, count)
+                                }),
+                                VoterStatsGroup("30s", suppressed = true),
+                                VoterStatsGroup("40s_plus", suppressed = true),
+                            ),
+                        ),
+                    ),
+                ),
             ),
             onBack = {},
             onRetry = {},
+            onRetryVoterStats = {},
             onGoVote = {},
             onWriteOpinion = {},
             opinionList = {},
@@ -365,6 +481,7 @@ private fun ResultLockedPreview() {
             state = ResultUiState(access = ResultAccess.Locked(FakeData.questions[1]), isLoading = false),
             onBack = {},
             onRetry = {},
+            onRetryVoterStats = {},
             onGoVote = {},
             onWriteOpinion = {},
             opinionList = {},

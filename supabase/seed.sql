@@ -1,10 +1,10 @@
 -- 시연·개발용 데이터 (#12). 담당: 정근주
 --
 -- 넣는 것
---   - 계정 11개: 질문 작성용 1개(voteit), 시연 계정 2개(demo1·demo2), 투표·의견용 참여자 8개(voter1~8)
+--   - 계정 23개: 질문 작성용 1개(voteit), 시연 계정 2개(demo1·demo2), 참여자 20개(voter1~20)
 --     로그인할 수 있는 계정은 시연 계정 2개뿐입니다. 나머지는 비밀번호가 없습니다.
 --   - 질문 36개: 선택지 2·3·4개가 12개씩, 관심사 8개가 각각 5~7번씩 나옵니다 (PRD 2.4)
---   - 참여자 8명의 투표(모든 질문)와 의견 일부, 시연 계정의 투표·의견 일부
+--   - 모든 질문에 참여자 8명의 투표, 1~12번에 참여자 12명의 추가 투표와 시연용 인구통계
 --     시연 계정은 질문 6개에만 투표했으므로 피드에 30개 가까이 남습니다.
 --
 -- 시연 계정 비밀번호
@@ -17,7 +17,9 @@
 --   - 로컬: supabase db reset (config.toml의 [db.seed]가 이 파일을 실행합니다)
 -- 여러 번 실행해도 됩니다. 이미 있는 행은 건너뜁니다. 지우고 다시 넣으려면 supabase/cleanup.sql을 먼저 실행합니다.
 
-begin;
+-- Supabase CLI와 psql에서 모두 임시 테이블과 질문·선택지를 한 트랜잭션에 둡니다.
+do $seed$
+begin
 
 -- 계정 ------------------------------------------------------------------------
 
@@ -26,29 +28,40 @@ create temp table seed_accounts (
   email text not null,
   nickname text not null,
   interests text[] not null,
+  age integer not null,
+  gender text not null,
+  country text not null,
   can_sign_in boolean not null
 ) on commit drop;
 
-insert into seed_accounts (id, email, nickname, interests, can_sign_in) values
-  ('a0000000-0000-0000-0000-000000000001', 'voteit@voteit.app', 'voteit', '{학교생활}', false),
-  ('a0000000-0000-0000-0000-000000000011', 'demo1@voteit.app', '시연1', '{학교생활,음식}', true),
-  ('a0000000-0000-0000-0000-000000000012', 'demo2@voteit.app', '시연2', '{게임,기술,여행}', true),
-  ('a0000000-0000-0000-0000-000000000021', 'voter1@voteit.app', '새내기', '{학교생활}', false),
-  ('a0000000-0000-0000-0000-000000000022', 'voter2@voteit.app', '먹보', '{음식}', false),
-  ('a0000000-0000-0000-0000-000000000023', 'voter3@voteit.app', '연애박사', '{연애}', false),
-  ('a0000000-0000-0000-0000-000000000024', 'voter4@voteit.app', '겜돌이', '{게임}', false),
-  ('a0000000-0000-0000-0000-000000000025', 'voter5@voteit.app', '운동러', '{스포츠}', false),
-  ('a0000000-0000-0000-0000-000000000026', 'voter6@voteit.app', '여행가', '{여행}', false),
-  ('a0000000-0000-0000-0000-000000000027', 'voter7@voteit.app', '패피', '{패션}', false),
-  ('a0000000-0000-0000-0000-000000000028', 'voter8@voteit.app', '개발자', '{기술}', false);
+insert into seed_accounts (id, email, nickname, interests, age, gender, country, can_sign_in) values
+  ('a0000000-0000-0000-0000-000000000001', 'voteit@voteit.app', 'voteit', '{학교생활}', 34, 'undisclosed', 'KR', false),
+  ('a0000000-0000-0000-0000-000000000011', 'demo1@voteit.app', '시연1', '{학교생활,음식}', 24, 'female', 'KR', true),
+  ('a0000000-0000-0000-0000-000000000012', 'demo2@voteit.app', '시연2', '{게임,기술,여행}', 34, 'male', 'US', true),
+  ('a0000000-0000-0000-0000-000000000021', 'voter1@voteit.app', '새내기', '{학교생활}', 18, 'male', 'KR', false),
+  ('a0000000-0000-0000-0000-000000000022', 'voter2@voteit.app', '먹보', '{음식}', 24, 'female', 'KR', false),
+  ('a0000000-0000-0000-0000-000000000023', 'voter3@voteit.app', '연애박사', '{연애}', 34, 'undisclosed', 'KR', false),
+  ('a0000000-0000-0000-0000-000000000024', 'voter4@voteit.app', '겜돌이', '{게임}', 44, 'male', 'KR', false),
+  ('a0000000-0000-0000-0000-000000000025', 'voter5@voteit.app', '운동러', '{스포츠}', 18, 'female', 'KR', false),
+  ('a0000000-0000-0000-0000-000000000026', 'voter6@voteit.app', '여행가', '{여행}', 24, 'undisclosed', 'US', false),
+  ('a0000000-0000-0000-0000-000000000027', 'voter7@voteit.app', '패피', '{패션}', 34, 'male', 'US', false),
+  ('a0000000-0000-0000-0000-000000000028', 'voter8@voteit.app', '개발자', '{기술}', 44, 'female', 'US', false);
 
-do $$
-begin
-  if coalesce(current_setting('voteit.demo_password', true), '') = '' then
-    raise notice 'voteit.demo_password가 없어 시연 계정을 비밀번호 없이 만듭니다. 파일 머리 주석을 보세요.';
-  end if;
-end;
-$$;
+insert into seed_accounts (id, email, nickname, interests, age, gender, country, can_sign_in)
+select
+  ('a0000000-0000-0000-0000-0000000000' || (20 + k)::text)::uuid,
+  'voter' || k || '@voteit.app',
+  '참여자' || k,
+  '{학교생활}',
+  (array[18, 24, 34, 44])[(k - 1) % 4 + 1],
+  (array['male', 'female', 'undisclosed'])[(k - 1) % 3 + 1],
+  (array['KR', 'US', 'JP', 'GB'])[(k - 1) / 5 + 1],
+  false
+from generate_series(9, 20) as v(k);
+
+if coalesce(current_setting('voteit.demo_password', true), '') = '' then
+  raise notice 'voteit.demo_password가 없어 시연 계정을 비밀번호 없이 만듭니다. 파일 머리 주석을 보세요.';
+end if;
 
 -- 이메일 확인을 마친 계정으로 만듭니다 (PRD 3.4: 이메일 확인 절차 없음).
 -- 토큰 칸은 빈 문자열이어야 Supabase Auth가 계정을 읽을 수 있습니다.
@@ -77,11 +90,15 @@ from seed_accounts a
 where a.can_sign_in
 on conflict (provider_id, provider) do nothing;
 
--- profiles 행은 가입 트리거(on_auth_user_created)가 만듭니다. 닉네임과 관심사를 채웁니다.
+-- profiles 행은 가입 트리거가 만듭니다. 다시 실행할 때 기존 입력값은 유지합니다.
 update public.profiles p
-set nickname = a.nickname, interests = a.interests
+set nickname = coalesce(p.nickname, a.nickname),
+    interests = case when p.nickname is null then a.interests else p.interests end,
+    birth_year = coalesce(p.birth_year, extract(year from now())::integer - a.age),
+    gender = coalesce(p.gender, a.gender),
+    country = coalesce(p.country, a.country)
 from seed_accounts a
-where p.id = a.id and p.nickname is null;
+where p.id = a.id and (p.nickname is null or p.birth_year is null or p.gender is null or p.country is null);
 
 -- 질문과 선택지 ------------------------------------------------------------------
 -- n % 3 = 1 → 선택지 2개, 2 → 3개, 0 → 4개. 35번은 demo1, 36번은 demo2가 만든 질문입니다 (프로필 "내 질문" 탭).
@@ -131,10 +148,10 @@ insert into seed_questions (n, title, interests, labels) values
   (35, '학식 메뉴 중 최고는?', '{학교생활}', '{돈가스,제육볶음,카레}'),
   (36, '주말에 가장 하고 싶은 것은?', '{게임,여행}', '{게임,여행,운동,늦잠}');
 
-create function pg_temp.seed_question_id(n integer) returns uuid language sql immutable as $$
+create or replace function pg_temp.seed_question_id(n integer) returns uuid language sql immutable as $$
   select ('c0000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid
 $$;
-create function pg_temp.seed_option_id(n integer, pos integer) returns uuid language sql immutable as $$
+create or replace function pg_temp.seed_option_id(n integer, pos integer) returns uuid language sql immutable as $$
   select ('c0000000-0000-0000-' || lpad(pos::text, 4, '0') || '-' || lpad(n::text, 12, '0'))::uuid
 $$;
 
@@ -163,16 +180,17 @@ cross join lateral unnest(q.labels) with ordinality as o(label, position)
 on conflict (id) do nothing;
 
 -- 투표 ------------------------------------------------------------------------
--- 참여자 8명은 모든 질문(35·36번 포함)에 투표합니다. 선택은 질문마다 고르게 퍼지도록 정합니다.
+-- 1~12번은 참여자 20명이 투표해 연령·성별·국가의 각 그룹이 5명 이상입니다.
+-- 앞에서 프로필 값을 채웠으므로 신규 투표에 시연용 인구통계가 저장됩니다.
 
 insert into public.votes (user_id, question_id, option_id, created_at)
 select
   a.id,
   pg_temp.seed_question_id(q.n),
   pg_temp.seed_option_id(q.n, ((q.n * 7 + v.k * 3 + (v.k * v.k) % 5) % cardinality(q.labels)) + 1),
-  now() - make_interval(hours => 3 * q.n) + make_interval(mins => 10 * v.k)
+  now() - make_interval(hours => 3 * q.n) + make_interval(mins => 5 * v.k)
 from seed_questions q
-cross join generate_series(1, 8) as v(k)
+cross join lateral generate_series(1, case when q.n <= 12 then 20 else 8 end) as v(k)
 join seed_accounts a on a.id = ('a0000000-0000-0000-0000-0000000000' || (20 + v.k)::text)::uuid
 on conflict (user_id, question_id) do nothing;
 
@@ -236,4 +254,5 @@ values
    pg_temp.seed_question_id(36), pg_temp.seed_option_id(36, 4), '주말엔 늦잠이 최고예요.', true, now() - interval '5 days')
 on conflict (id) do nothing;
 
-commit;
+end;
+$seed$;

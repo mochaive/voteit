@@ -1,5 +1,6 @@
 package com.mochaive.voteit.data.profile
 
+import com.mochaive.voteit.core.model.Gender
 import com.mochaive.voteit.core.model.INTERESTS
 import com.mochaive.voteit.core.model.MyOpinion
 import com.mochaive.voteit.core.model.MyQuestion
@@ -15,6 +16,9 @@ class FakeProfileRepository(private val auth: AuthRepository) : ProfileRepositor
             id = FakeData.DEMO_USER_ID,
             nickname = "데모",
             interests = listOf(INTERESTS[0], INTERESTS[7]),
+            birthYear = 2003,
+            gender = Gender.UNDISCLOSED,
+            country = "KR",
         ),
     )
 
@@ -23,9 +27,21 @@ class FakeProfileRepository(private val auth: AuthRepository) : ProfileRepositor
         return profiles[id] ?: Profile(id)
     }
 
-    override suspend fun saveProfile(nickname: String, interests: List<String>) {
+    override suspend fun saveProfile(
+        nickname: String,
+        interests: List<String>,
+        birthYear: Int,
+        gender: Gender,
+        country: String,
+    ) {
         val profile = checkNotNull(getMyProfile())
-        profiles[profile.id] = profile.copy(nickname = nickname, interests = interests.toList())
+        profiles[profile.id] = profile.copy(
+            nickname = nickname,
+            interests = interests.toList(),
+            birthYear = birthYear,
+            gender = gender,
+            country = country,
+        )
     }
 
     override suspend fun updateInterests(interests: List<String>) {
