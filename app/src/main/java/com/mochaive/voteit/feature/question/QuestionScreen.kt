@@ -25,8 +25,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -67,7 +71,9 @@ fun QuestionScreen(
     QuestionContent(
         state = state,
         onTitleChange = viewModel::onTitleChange,
+        onTitleBlur = viewModel::onTitleBlur,
         onOptionChange = viewModel::onOptionChange,
+        onOptionBlur = viewModel::onOptionBlur,
         onAddOption = viewModel::addOption,
         onRemoveOption = viewModel::removeOption,
         onInterestsChange = viewModel::onInterestsChange,
@@ -80,7 +86,9 @@ fun QuestionScreen(
 private fun QuestionContent(
     state: QuestionUiState,
     onTitleChange: (String) -> Unit,
+    onTitleBlur: () -> Unit,
     onOptionChange: (Int, String) -> Unit,
+    onOptionBlur: (Int) -> Unit,
     onAddOption: () -> Unit,
     onRemoveOption: (Int) -> Unit,
     onInterestsChange: (List<String>) -> Unit,
@@ -106,19 +114,23 @@ private fun QuestionContent(
                 value = state.title,
                 onValueChange = onTitleChange,
                 label = stringResource(R.string.question_input_title),
+                modifier = Modifier.onBlur(onTitleBlur),
                 enabled = !state.isPosting,
                 singleLine = false,
-                errorText = if (state.isTitleTooShort) stringResource(R.string.question_title_too_short) else null,
+                errorText = if (state.showTitleError) stringResource(R.string.question_title_too_short) else null,
             )
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 Text(stringResource(R.string.question_options), style = MaterialTheme.typography.titleSmall)
+                val emptyOptionIndices = state.visibleEmptyOptionIndices
+                val duplicateOptionIndices = state.duplicateOptionIndices
                 state.options.forEachIndexed { index, text ->
                     OptionField(
                         direction = directions[index],
                         text = text,
                         onTextChange = { onOptionChange(index, it) },
-                        isEmpty = index in state.emptyOptionIndices,
-                        isDuplicate = index in state.duplicateOptionIndices,
+                        onBlur = { onOptionBlur(index) },
+                        isErrorAfterBlur = index in emptyOptionIndices,
+                        isDuplicate = index in duplicateOptionIndices,
                         onRemove = if (state.canRemoveOption) ({ onRemoveOption(index) }) else null,
                         enabled = !state.isPosting,
                     )
@@ -152,13 +164,24 @@ private fun QuestionContent(
     }
 }
 
+@Composable
+private fun Modifier.onBlur(onBlur: () -> Unit): Modifier {
+    var wasFocused by remember { mutableStateOf(false) }
+    return onFocusChanged { state ->
+        val lostFocus = wasFocused && !state.isFocused
+        wasFocused = state.isFocused
+        if (lostFocus) onBlur()
+    }
+}
+
 /** 선택지 입력 칸: 앞에 방향 아이콘과 색, 선택지가 3개 이상이면 오른쪽에 삭제 버튼 (PRD 6.2). */
 @Composable
 private fun OptionField(
     direction: Direction,
     text: String,
     onTextChange: (String) -> Unit,
-    isEmpty: Boolean,
+    onBlur: () -> Unit,
+    isErrorAfterBlur: Boolean,
     isDuplicate: Boolean,
     onRemove: (() -> Unit)?,
     enabled: Boolean,
@@ -168,11 +191,11 @@ private fun OptionField(
         OutlinedTextField(
             value = text,
             onValueChange = onTextChange,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).onBlur(onBlur),
             singleLine = true,
             enabled = enabled,
-            // PRD 6.3: 빈 칸은 테두리만 빨간색, 겹치는 칸은 아래에 안내 문구.
-            isError = isEmpty || isDuplicate,
+            // PRD 6.3: 빈 칸은 칸을 떠난 뒤 테두리만 빨간색, 겹치는 칸은 즉시 안내.
+            isError = isErrorAfterBlur || isDuplicate,
             supportingText = if (isDuplicate) {
                 { Text(stringResource(R.string.question_option_duplicate)) }
             } else {
@@ -273,7 +296,9 @@ private fun QuestionPreview() {
                 interests = listOf("음식"),
             ),
             onTitleChange = {},
+            onTitleBlur = {},
             onOptionChange = { _, _ -> },
+            onOptionBlur = {},
             onAddOption = {},
             onRemoveOption = {},
             onInterestsChange = {},

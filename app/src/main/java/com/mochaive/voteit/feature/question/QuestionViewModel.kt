@@ -31,17 +31,19 @@ data class QuestionUiState(
     val isPosting: Boolean = false,
     /** 게시에 성공하면 true. 화면은 이 값을 보고 Feed 탭으로 전환합니다 (PRD 6.4). */
     val isPosted: Boolean = false,
+    val titleTouched: Boolean = false,
+    val optionTouched: List<Boolean> = List(options.size) { false },
 ) {
     private val trimmedOptions: List<String> get() = options.map { it.trim() }
 
-    /** PRD 6.3: 질문이 5자 미만이면 입력 칸 아래 안내. */
-    val isTitleTooShort: Boolean get() = title.trim().length < QUESTION_TITLE_MIN
+    /** PRD 6.3: 칸에 들어갔다 나온 뒤, 질문이 5자 미만이면 입력 칸 아래 안내. */
+    val showTitleError: Boolean get() = titleTouched && title.trim().length < QUESTION_TITLE_MIN
 
-    /** PRD 6.3: 빈 선택지 칸 (테두리만 빨간색). */
-    val emptyOptionIndices: Set<Int>
-        get() = trimmedOptions.indices.filter { trimmedOptions[it].isEmpty() }.toSet()
+    /** PRD 6.3: 칸에 들어갔다 나온 뒤, 빈 선택지 칸의 테두리만 빨간색. */
+    val visibleEmptyOptionIndices: Set<Int>
+        get() = options.indices.filterTo(mutableSetOf()) { optionTouched[it] && options[it].isBlank() }
 
-    /** PRD 6.3: 다른 칸과 텍스트가 겹치는 선택지 칸 ("같은 선택지가 있어요"). */
+    /** PRD 6.3: 겹치는 선택지 칸은 포커스를 떠나기 전에도 안내 ("같은 선택지가 있어요"). */
     val duplicateOptionIndices: Set<Int>
         get() = trimmedOptions.indices.filter { index ->
             val text = trimmedOptions[index]
@@ -65,20 +67,33 @@ class QuestionViewModel(private val questionRepository: QuestionRepository) : Vi
 
     fun onTitleChange(title: String) = _uiState.update { it.copy(title = title.take(QUESTION_TITLE_MAX)) }
 
+    fun onTitleBlur() = _uiState.update { state ->
+        if (state.isPosted || state.titleTouched) state else state.copy(titleTouched = true)
+    }
+
     fun onOptionChange(index: Int, text: String) = _uiState.update { state ->
         if (index !in state.options.indices) return@update state
         state.copy(options = state.options.toMutableList().also { it[index] = text.take(QUESTION_OPTION_MAX_LENGTH) })
     }
 
+    fun onOptionBlur(index: Int) = _uiState.update { state ->
+        if (state.isPosted || index !in state.options.indices || state.optionTouched[index]) return@update state
+        state.copy(optionTouched = state.optionTouched.toMutableList().also { it[index] = true })
+    }
+
     /** "선택지 추가": 4개 미만일 때만 (PRD 6.2). */
     fun addOption() = _uiState.update { state ->
-        if (!state.canAddOption) state else state.copy(options = state.options + "")
+        if (!state.canAddOption) state
+        else state.copy(options = state.options + "", optionTouched = state.optionTouched + false)
     }
 
     /** 선택지 삭제: 3개 이상일 때만. 아래 선택지가 한 칸씩 올라가고 방향은 다시 정해집니다 (PRD 6.2). */
     fun removeOption(index: Int) = _uiState.update { state ->
         if (!state.canRemoveOption || index !in state.options.indices) state
-        else state.copy(options = state.options.filterIndexed { i, _ -> i != index })
+        else state.copy(
+            options = state.options.filterIndexed { i, _ -> i != index },
+            optionTouched = state.optionTouched.filterIndexed { i, _ -> i != index },
+        )
     }
 
     fun onInterestsChange(interests: List<String>) = _uiState.update { it.copy(interests = interests) }
