@@ -7,20 +7,21 @@ import com.mochaive.voteit.core.model.VoterStats
 import com.mochaive.voteit.core.model.VoterStatsDimension
 import com.mochaive.voteit.core.model.VoterStatsGroup
 import com.mochaive.voteit.data.FakeData
+import com.mochaive.voteit.data.FakeStore
 
-class FakeResultRepository : ResultRepository {
+class FakeResultRepository(private val store: FakeStore = FakeStore()) : ResultRepository {
     override suspend fun getResult(questionId: String): ResultAccess? {
-        val question = FakeData.questions.find { it.id == questionId } ?: return null
-        if (questionId == FakeData.LOCKED_QUESTION_ID) return ResultAccess.Locked(question)
-        val number = question.id.removePrefix("q").toInt()
-        val counts = question.options.map { OptionCount(it.id, number * 3 + it.position * 7) }
+        val question = store.questions.find { it.id == questionId } ?: return null
+        val myOptionId = store.votes[questionId]
+        if (myOptionId == null && question.authorId != FakeData.DEMO_USER_ID) return ResultAccess.Locked(question)
+        val counts = FakeData.tallies(question, myOptionId)
         return ResultAccess.Visible(
             VoteResult(
                 question = question,
                 counts = counts,
                 participantCount = counts.sumOf { it.count },
-                myOptionId = if (question.authorId == FakeData.DEMO_USER_ID) null else question.options.first().id,
-                opinionCount = 3,
+                myOptionId = myOptionId,
+                opinionCount = store.opinions.count { it.questionId == questionId },
             ),
         )
     }
@@ -30,46 +31,54 @@ class FakeResultRepository : ResultRepository {
         is ResultAccess.Locked -> VoterStats(locked = true)
         is ResultAccess.Visible -> {
             val counts = access.result.counts
-            val ageGroups = split(counts, "20s", "unknown") { index, count -> count - count / (if (index == 0) 2 else 4) }
-            // 두 소수 집단에 각각 3명과 2명을 배정하고, 응답 수는 공개하지 않습니다.
-            val genderCounts = counts.mapIndexed { index, option ->
-                option.copy(count = option.count - when (index) {
-                    0 -> 3
-                    1 -> 2
-                    else -> 0
-                })
+            val age = dimension("age", counts, listOf("20s", "unknown")) { index, count ->
+                val unknown = count / if (index == 0) 2 else 4
+                intArrayOf(count - unknown, unknown)
             }
-            val genderGroups = split(genderCounts, "male", "female") { index, count -> count / (if (index == 0) 2 else 3) } +
-                listOf(VoterStatsGroup("undisclosed", suppressed = true), VoterStatsGroup("unknown", suppressed = true))
-            val country = if (questionId == "q3") {
-                VoterStatsDimension("country", hidden = true, groups = emptyList())
-            } else {
-                VoterStatsDimension("country", hidden = false, groups = split(counts, "KR", "US") { index, count ->
-                    count - count / (index + 3)
-                })
+            val gender = dimension("gender", counts, listOf("male", "female", "undisclosed", "unknown")) { index, count ->
+                val undisclosed = if (index == 0) minOf(3, count / 10) else 0
+                val unknown = if (index == 1) minOf(2, count / 10) else 0
+                val remaining = count - undisclosed - unknown
+                val male = remaining / if (index == 0) 2 else 3
+                intArrayOf(male, remaining - male, undisclosed, unknown)
+            }
+            val country = dimension("country", counts, listOf("KR", "US")) { index, count ->
+                val us = if (questionId == FakeData.PRIVATE_COUNTRY_QUESTION_ID) {
+                    if (index == 0) minOf(3, count) else 0
+                } else {
+                    count / (index + 3)
+                }
+                intArrayOf(count - us, us)
             }
             VoterStats(
                 locked = false,
-                dimensions = listOf(
-                    VoterStatsDimension("age", hidden = false, groups = ageGroups),
-                    VoterStatsDimension("gender", hidden = false, groups = genderGroups),
-                    country,
-                ),
+                dimensions = listOf(age, gender, country),
             )
         }
     }
 
-    private fun split(
+    private fun dimension(
+        name: String,
         counts: List<OptionCount>,
-        first: String,
-        second: String,
-        share: (Int, Int) -> Int,
-    ): List<VoterStatsGroup> {
-        val firstCounts = counts.mapIndexed { index, option -> option.copy(count = share(index, option.count)) }
-        val secondCounts = counts.mapIndexed { index, option -> option.copy(count = option.count - firstCounts[index].count) }
-        return listOf(
-            VoterStatsGroup(first, firstCounts.sumOf { it.count }, firstCounts),
-            VoterStatsGroup(second, secondCounts.sumOf { it.count }, secondCounts),
-        )
+        keys: List<String>,
+        allocate: (index: Int, count: Int) -> IntArray,
+    ): VoterStatsDimension {
+        val allocations = counts.mapIndexed { index, option -> allocate(index, option.count) }
+        var suppressedTotal = 0
+        val groups = keys.mapIndexedNotNull { group, key ->
+            val participants = allocations.sumOf { it[group] }
+            when {
+                participants == 0 -> null
+                participants < 5 -> {
+                    suppressedTotal += participants
+                    VoterStatsGroup(key, suppressed = true)
+                }
+                else -> VoterStatsGroup(key, participants, counts.mapIndexed { index, option ->
+                    option.copy(count = allocations[index][group])
+                })
+            }
+        }
+        return if (suppressedTotal in 1..4) VoterStatsDimension(name, hidden = true, groups = emptyList())
+        else VoterStatsDimension(name, hidden = false, groups = groups)
     }
 }

@@ -30,8 +30,8 @@ sealed interface CardResult {
     data object Unavailable : CardResult
 }
 
-/** 이번 피드에서 투표한 질문 기록. */
-data class VotedCard(val question: Question, val direction: Direction, val result: CardResult)
+/** 이번 피드에서 투표한 질문 기록. [direction]이 null이면 방금 게시한 내 질문입니다 (투표 없음). */
+data class VotedCard(val question: Question, val direction: Direction?, val result: CardResult)
 
 enum class FeedSnackbar { ERROR, NOT_FOUND }
 
@@ -60,6 +60,7 @@ class FeedViewModel(
     private val feedRepository: FeedRepository,
     private val resultRepository: ResultRepository,
     private val focusQuestionId: String?,
+    private val postedQuestionId: String? = null,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(FeedUiState())
     val uiState: StateFlow<FeedUiState> = _uiState.asStateFlow()
@@ -84,9 +85,10 @@ class FeedViewModel(
             }
             hasLoaded = true
             endReached = questions.isEmpty()
+            val posted = postedQuestionId?.let { loadPosted(it) }
             _uiState.update {
                 it.copy(
-                    items = questions.map { question -> FeedItem(question) },
+                    items = listOfNotNull(posted) + questions.map { question -> FeedItem(question) },
                     isLoading = false,
                     snackbar = FeedSnackbar.NOT_FOUND.takeIf {
                         focusQuestionId != null && questions.firstOrNull()?.id != focusQuestionId
@@ -95,6 +97,18 @@ class FeedViewModel(
             }
             prefetch()
         }
+    }
+
+    /** 방금 게시한 내 질문을 뒷면으로 만듭니다. 결과를 못 불러오면 보여 주지 않습니다 (스낵바로 게시 성공은 이미 알림). */
+    private suspend fun loadPosted(questionId: String): FeedItem? {
+        val result = try {
+            (resultRepository.getResult(questionId) as? ResultAccess.Visible)?.result
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        return FeedItem(result.question, VotedCard(result.question, null, CardResult.Loaded(result)))
     }
 
     fun vote(direction: Direction) {
@@ -247,10 +261,10 @@ class FeedViewModel(
     }
 
     companion object {
-        fun factory(focusQuestionId: String?) = viewModelFactory {
+        fun factory(focusQuestionId: String?, postedQuestionId: String?) = viewModelFactory {
             initializer {
                 val container = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as VoteitApp).container
-                FeedViewModel(container.feedRepository, container.resultRepository, focusQuestionId)
+                FeedViewModel(container.feedRepository, container.resultRepository, focusQuestionId, postedQuestionId)
             }
         }
     }

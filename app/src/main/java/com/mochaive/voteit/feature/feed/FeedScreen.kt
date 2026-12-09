@@ -62,13 +62,14 @@ import com.mochaive.voteit.feature.feed.card.rememberDirectionGuide
 @Composable
 fun FeedScreen(
     focusQuestionId: String?,
+    postedQuestionId: String?,
     onOpenResult: (String) -> Unit,
     onCreateQuestion: () -> Unit,
     /** 드래그 중 화면을 어둡게 하는지 알립니다. `VoteitNavHost`가 하단 탭도 함께 흐리게 합니다. */
     onDimChange: (Boolean) -> Unit,
     /** 상태 표시줄과 하단 탭의 자리. 카드는 이 자리 뒤까지 그려지고, 로고와 안내 화면은 이 자리를 피합니다. */
     contentPadding: PaddingValues,
-    viewModel: FeedViewModel = viewModel(factory = FeedViewModel.factory(focusQuestionId)),
+    viewModel: FeedViewModel = viewModel(factory = FeedViewModel.factory(focusQuestionId, postedQuestionId)),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val guide = rememberDirectionGuide(state.currentFront)

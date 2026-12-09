@@ -118,6 +118,7 @@ fun VoteitNavHost(startRoute: NavKey) {
                     entry<Routes.Feed> { route ->
                         FeedScreen(
                             focusQuestionId = route.focusQuestionId,
+                            postedQuestionId = route.postedQuestionId,
                             onOpenResult = { backStack.add(Routes.Result(it)) },
                             onCreateQuestion = { replaceStack(listOf(Routes.Question)) },
                             onDimChange = { feedDim = it },
@@ -128,8 +129,8 @@ fun VoteitNavHost(startRoute: NavKey) {
                         // 질문 만들기는 내용이 하단 탭 뒤까지 이어집니다. 탭 둘레는 투명하게 비쳐 보입니다 (PRD 6.2).
                         Box(Modifier.padding(top = innerPadding.calculateTopPadding())) {
                             QuestionScreen(
-                                onPosted = {
-                                    replaceStack(listOf(Routes.Feed()))
+                                onPosted = { id ->
+                                    replaceStack(listOf(Routes.Feed(postedQuestionId = id)))
                                     showSnackbar(postedMessage)
                                 },
                                 contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding()),
