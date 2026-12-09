@@ -3,6 +3,13 @@
     <string name="profilesetup_title">프로필을 만들어 주세요</string>
     <string name="profilesetup_nickname">닉네임 (2~12자)</string>
     <string name="profilesetup_interests">관심사를 1개 이상 골라 주세요</string>
+    <string name="profilesetup_birth_year">출생연도</string>
+    <string name="profilesetup_birth_year_error">출생연도를 확인해 주세요</string>
+    <string name="profilesetup_gender">성별</string>
+    <string name="profilesetup_gender_male">남성</string>
+    <string name="profilesetup_gender_female">여성</string>
+    <string name="profilesetup_gender_undisclosed">밝히지 않음</string>
+    <string name="profilesetup_country">국가</string>
     <string name="profilesetup_start">시작하기</string>
     <string name="profilesetup_save_failed">저장하지 못했어요. 다시 시도해 주세요</string>
 </resources>

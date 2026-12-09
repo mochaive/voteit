@@ -1,5 +1,6 @@
 package com.mochaive.voteit.integration
 
+import com.mochaive.voteit.core.model.Gender
 import com.mochaive.voteit.core.model.NewOpinion
 import com.mochaive.voteit.core.model.ResultAccess
 import io.github.jan.supabase.postgrest.postgrest
@@ -21,7 +22,7 @@ class OpinionIntegrationTest {
         val author = TestAccount.signUp()
         val voter = TestAccount.signUp()
         val stranger = TestAccount.signUp()
-        voter.profile.saveProfile("의견쓴이", listOf("음식"))
+        voter.profile.saveProfile("의견쓴이", listOf("음식"), 2000, Gender.UNDISCLOSED, "KR")
         val id = author.createQuestion()
         val options = (voter.result.getResult(id) as ResultAccess.Locked).question.options
         voter.feed.vote(id, options[0].id)
@@ -48,7 +49,7 @@ class OpinionIntegrationTest {
     @Test fun listOpinionsResponseHasNoAuthorKeysForAnonymous() = runBlocking {
         val author = TestAccount.signUp()
         val voter = TestAccount.signUp()
-        voter.profile.saveProfile("숨을이", listOf("음식"))
+        voter.profile.saveProfile("숨을이", listOf("음식"), 2000, Gender.UNDISCLOSED, "KR")
         val id = author.createQuestion()
         voter.opinion.addOpinion(NewOpinion(id, null, "익명 의견", isAnonymous = true))
 

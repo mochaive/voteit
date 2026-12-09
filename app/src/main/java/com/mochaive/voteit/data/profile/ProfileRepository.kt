@@ -1,5 +1,6 @@
 package com.mochaive.voteit.data.profile
 
+import com.mochaive.voteit.core.model.Gender
 import com.mochaive.voteit.core.model.MyOpinion
 import com.mochaive.voteit.core.model.MyQuestion
 import com.mochaive.voteit.core.model.MyVote
@@ -10,7 +11,7 @@ interface ProfileRepository {
     suspend fun getMyProfile(): Profile?
 
     /** ProfileSetup "시작하기" (PRD 4.3). */
-    suspend fun saveProfile(nickname: String, interests: List<String>)
+    suspend fun saveProfile(nickname: String, interests: List<String>, birthYear: Int, gender: Gender, country: String)
 
     /** Profile 관심사 "편집" 저장 (PRD 7.3). */
     suspend fun updateInterests(interests: List<String>)
