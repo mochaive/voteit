@@ -29,11 +29,13 @@ data class QuestionUiState(
     val options: List<String> = List(QUESTION_OPTIONS_MIN) { "" },
     val interests: List<String> = emptyList(),
     val isPosting: Boolean = false,
-    /** 게시에 성공하면 true. 화면은 이 값을 보고 Feed 탭으로 전환합니다 (PRD 6.4). */
-    val isPosted: Boolean = false,
+    /** 게시에 성공한 질문 ID. 화면은 이 값을 보고 Feed 탭으로 전환합니다 (PRD 6.4). */
+    val postedQuestionId: String? = null,
     val titleTouched: Boolean = false,
     val optionTouched: List<Boolean> = List(options.size) { false },
 ) {
+    val isPosted: Boolean get() = postedQuestionId != null
+
     private val trimmedOptions: List<String> get() = options.map { it.trim() }
 
     /** PRD 6.3: 칸에 들어갔다 나온 뒤, 질문이 5자 미만이면 입력 칸 아래 안내. */
@@ -105,14 +107,14 @@ class QuestionViewModel(private val questionRepository: QuestionRepository) : Vi
         _uiState.update { it.copy(isPosting = true) }
         viewModelScope.launch {
             try {
-                questionRepository.createQuestion(
+                val id = questionRepository.createQuestion(
                     NewQuestion(
                         title = state.title.trim(),
                         interests = state.interests,
                         options = state.options.map { it.trim() },
                     ),
                 )
-                _uiState.value = QuestionUiState(isPosted = true)
+                _uiState.value = QuestionUiState(postedQuestionId = id)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {

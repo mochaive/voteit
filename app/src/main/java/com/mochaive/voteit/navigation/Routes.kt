@@ -11,8 +11,9 @@ object Routes {
     @Serializable
     data object ProfileSetup : NavKey
 
+    /** [postedQuestionId]: 방금 게시한 내 질문. 맨 앞에 뒷면으로 한 번만 보여 줍니다 (PRD 6.4). */
     @Serializable
-    data class Feed(val focusQuestionId: String? = null) : NavKey
+    data class Feed(val focusQuestionId: String? = null, val postedQuestionId: String? = null) : NavKey
 
     @Serializable
     data object Question : NavKey

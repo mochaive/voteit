@@ -57,15 +57,12 @@ class TestAccount(val client: SupabaseClient = newClient()) {
 
     suspend fun id(): String = checkNotNull(auth.currentUserId())
 
-    /** 질문을 만들고 [listMyQuestions][SupabaseProfileRepository.listMyQuestions]에서 찾은 id를 돌려줍니다. */
+    /** 질문을 만들고 새 질문 id를 돌려줍니다. */
     suspend fun createQuestion(
         title: String = uniqueTitle(),
         options: List<String> = listOf("하나", "둘", "셋"),
         interests: List<String> = listOf("음식"),
-    ): String {
-        question.createQuestion(NewQuestion(title, interests, options))
-        return profile.listMyQuestions().single { it.title == title }.id
-    }
+    ): String = question.createQuestion(NewQuestion(title, interests, options))
 
     companion object {
         suspend fun signUp(email: String = randomEmail()): TestAccount =

@@ -72,7 +72,7 @@ class OpinionSheetViewModelTest {
         viewModel.submit(onSuccess = { succeeded = true }, onError = {})
 
         assertTrue(succeeded)
-        val saved = repository.listOpinions("q3").single()
+        val saved = repository.listOpinions("q3").first()
         assertEquals("떡볶이요", saved.body)
         assertEquals("q3-o3", saved.optionId)
         assertFalse(saved.isAnonymous)

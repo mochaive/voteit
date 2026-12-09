@@ -132,8 +132,9 @@ class QuestionViewModelTest {
     @Test fun postSendsTrimmedInputAndClears() {
         val sent = mutableListOf<NewQuestion>()
         val recording = object : QuestionRepository {
-            override suspend fun createQuestion(question: NewQuestion) {
+            override suspend fun createQuestion(question: NewQuestion): String {
                 sent.add(question)
+                return "new-id"
             }
         }
         val viewModel = QuestionViewModel(recording)
@@ -147,7 +148,7 @@ class QuestionViewModelTest {
 
         assertEquals(listOf(NewQuestion("점심 메뉴 골라 주세요", listOf("음식"), listOf("밥", "면"))), sent)
         val state = viewModel.uiState.value
-        assertTrue(state.isPosted)
+        assertEquals("new-id", state.postedQuestionId)
         assertEquals("", state.title)
         assertEquals(listOf("", ""), state.options)
         assertFalse(state.showTitleError)

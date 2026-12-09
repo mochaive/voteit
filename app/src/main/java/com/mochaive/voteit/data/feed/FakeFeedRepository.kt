@@ -2,9 +2,9 @@ package com.mochaive.voteit.data.feed
 
 import com.mochaive.voteit.core.model.Question
 import com.mochaive.voteit.data.FakeData
+import com.mochaive.voteit.data.FakeStore
 
-class FakeFeedRepository : FeedRepository {
-    private val votedIds = mutableSetOf<String>()
+class FakeFeedRepository(private val store: FakeStore = FakeStore()) : FeedRepository {
     private val skippedIds = mutableSetOf<String>()
 
     override suspend fun getFeed(
@@ -13,9 +13,9 @@ class FakeFeedRepository : FeedRepository {
         focusQuestionId: String?,
     ): List<Question> {
         val excluded = excludeIds.toSet()
-        val remaining = FakeData.questions.filter {
+        val remaining = store.questions.filter {
             it.authorId != FakeData.DEMO_USER_ID &&
-                it.id !in votedIds && it.id !in skippedIds && it.id !in excluded
+                it.id !in store.votes && it.id !in skippedIds && it.id !in excluded
         }.sortedByDescending { it.createdAt }
         val focused = if (excludeIds.isEmpty()) remaining.find { it.id == focusQuestionId } else null
         return if (focused == null) {
@@ -26,7 +26,7 @@ class FakeFeedRepository : FeedRepository {
     }
 
     override suspend fun vote(questionId: String, optionId: String) {
-        votedIds.add(questionId)
+        store.votes[questionId] = optionId
     }
 
     override suspend fun skip(questionId: String) {

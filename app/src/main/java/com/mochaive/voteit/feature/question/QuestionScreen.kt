@@ -57,7 +57,7 @@ import com.mochaive.voteit.core.model.directionsFor
 
 @Composable
 fun QuestionScreen(
-    onPosted: () -> Unit,
+    onPosted: (questionId: String) -> Unit,
     /** 하단 탭의 자리. 내용은 하단 탭 뒤까지 이어지고, 스크롤 맨 아래에 이만큼 여백을 둡니다. */
     contentPadding: PaddingValues = PaddingValues(),
     viewModel: QuestionViewModel = viewModel(factory = QuestionViewModel.Factory),
@@ -65,8 +65,8 @@ fun QuestionScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val showSnackbar = LocalShowSnackbar.current
     val postFailed = stringResource(R.string.question_post_failed)
-    if (state.isPosted) {
-        LaunchedEffect(Unit) { onPosted() }
+    state.postedQuestionId?.let { id ->
+        LaunchedEffect(id) { onPosted(id) }
     }
     QuestionContent(
         state = state,

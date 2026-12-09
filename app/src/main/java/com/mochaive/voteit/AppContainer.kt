@@ -3,6 +3,7 @@ package com.mochaive.voteit
 import com.mochaive.voteit.data.auth.AuthRepository
 import com.mochaive.voteit.data.auth.FakeAuthRepository
 import com.mochaive.voteit.data.auth.SupabaseAuthRepository
+import com.mochaive.voteit.data.FakeStore
 import com.mochaive.voteit.data.buildSupabaseClient
 import com.mochaive.voteit.data.feed.FakeFeedRepository
 import com.mochaive.voteit.data.feed.FeedRepository
@@ -31,23 +32,24 @@ class AppContainer(private val real: Set<String>) {
     }
 
     private val supabase by lazy { buildSupabaseClient() }
+    private val fakeStore by lazy { FakeStore() }
 
     val authRepository: AuthRepository by lazy {
         if ("auth" in real) SupabaseAuthRepository(supabase) else FakeAuthRepository()
     }
     val feedRepository: FeedRepository by lazy {
-        if ("feed" in real) SupabaseFeedRepository(supabase) else FakeFeedRepository()
+        if ("feed" in real) SupabaseFeedRepository(supabase) else FakeFeedRepository(fakeStore)
     }
     val resultRepository: ResultRepository by lazy {
-        if ("result" in real) SupabaseResultRepository(supabase) else FakeResultRepository()
+        if ("result" in real) SupabaseResultRepository(supabase) else FakeResultRepository(fakeStore)
     }
     val questionRepository: QuestionRepository by lazy {
-        if ("question" in real) SupabaseQuestionRepository(supabase) else FakeQuestionRepository()
+        if ("question" in real) SupabaseQuestionRepository(supabase) else FakeQuestionRepository(fakeStore)
     }
     val opinionRepository: OpinionRepository by lazy {
-        if ("opinion" in real) SupabaseOpinionRepository(supabase) else FakeOpinionRepository()
+        if ("opinion" in real) SupabaseOpinionRepository(supabase) else FakeOpinionRepository(fakeStore)
     }
     val profileRepository: ProfileRepository by lazy {
-        if ("profile" in real) SupabaseProfileRepository(supabase) else FakeProfileRepository(authRepository)
+        if ("profile" in real) SupabaseProfileRepository(supabase) else FakeProfileRepository(authRepository, fakeStore)
     }
 }

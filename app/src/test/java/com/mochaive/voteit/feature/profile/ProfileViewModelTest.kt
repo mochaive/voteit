@@ -1,7 +1,10 @@
 package com.mochaive.voteit.feature.profile
 
+import com.mochaive.voteit.core.model.Direction
 import com.mochaive.voteit.data.FakeData
+import com.mochaive.voteit.data.FakeStore
 import com.mochaive.voteit.data.auth.FakeAuthRepository
+import com.mochaive.voteit.data.feed.FakeFeedRepository
 import com.mochaive.voteit.data.profile.FakeProfileRepository
 import com.mochaive.voteit.data.profile.ProfileRepository
 import java.io.IOException
@@ -27,21 +30,26 @@ class ProfileViewModelTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private suspend fun signedIn(): Pair<FakeAuthRepository, FakeProfileRepository> {
+    private suspend fun signedIn(store: FakeStore = FakeStore()): Pair<FakeAuthRepository, FakeProfileRepository> {
         val auth = FakeAuthRepository()
         auth.signIn(FakeData.DEMO_EMAIL, FakeData.DEMO_PASSWORD)
-        return auth to FakeProfileRepository(auth)
+        return auth to FakeProfileRepository(auth, store)
     }
 
     @Test fun loadsProfileAndThreeTabs() = runTest {
-        val (auth, profiles) = signedIn()
+        val store = FakeStore()
+        val (auth, profiles) = signedIn(store)
+        FakeFeedRepository(store).vote("q2", "q2-o3")
         val state = ProfileViewModel(profiles, auth).uiState.value
         assertFalse(state.isLoading)
         assertEquals("데모", state.profile?.nickname)
         assertEquals(ProfileTab.Votes, state.selectedTab)
-        assertEquals(3, state.votes.size)
+        val vote = state.votes.single { it.questionId == "q2" }
+        assertEquals(Direction.UP, vote.direction)
+        assertEquals("소통 방법", vote.optionLabel)
         assertEquals(2, state.opinions.size)
-        assertEquals(listOf("q12"), state.questions.map { it.id })
+        assertTrue(state.questions.any { it.id == "q12" })
+        assertEquals(state.questions.sortedByDescending { it.createdAt }, state.questions)
         // PRD 7.2: 최신순
         assertEquals(state.votes.sortedByDescending { it.createdAt }, state.votes)
     }
