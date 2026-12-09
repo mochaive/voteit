@@ -178,7 +178,8 @@ private fun ProfileTab.labelRes(): Int = when (this) {
 @Composable
 private fun ProfileHeader(profile: Profile?, onEditInterests: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium, vertical = Spacing.medium),
+        modifier = Modifier.fillMaxWidth()
+            .padding(start = Spacing.medium, end = Spacing.medium, top = Spacing.large, bottom = Spacing.medium),
         verticalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
         Text(profile?.nickname.orEmpty(), style = MaterialTheme.typography.headlineMedium)
@@ -218,8 +219,17 @@ private fun <T> ActivityList(
 @Composable
 private fun VoteItem(vote: MyVote, onClick: () -> Unit) {
     ActivityRow(onClick = onClick, date = vote.createdAt) {
-        Text(vote.questionTitle, style = MaterialTheme.typography.titleMedium)
-        DirectionChip(direction = vote.direction, label = vote.optionLabel)
+        // 질문 제목은 왼쪽, 내 선택은 오른쪽. 길면 한 줄로 줄이고 "…"를 붙입니다. 전체는 Result에서 봅니다.
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                vote.questionTitle,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            DirectionChip(direction = vote.direction, label = vote.optionLabel, modifier = Modifier.weight(1f, fill = false))
+        }
     }
 }
 
@@ -306,7 +316,7 @@ private fun InterestEditSheet(
                 .padding(bottom = Spacing.medium),
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
-            InterestSelector(selected = selected, max = PROFILE_INTEREST_MAX, onSelectedChange = { selected = it })
+            InterestSelector(selected = selected, onSelectedChange = { selected = it })
             VoteitButton(
                 text = stringResource(R.string.profile_save),
                 onClick = { onSave(selected, close) },

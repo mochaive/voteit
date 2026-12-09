@@ -17,8 +17,13 @@ object DirectionColors {
         Direction.DOWN -> Color(0xFFB35A00)
     }
 
+    /** 칩·배지 바탕: 방향 색을 옅게 깐 색. 이 바탕 위의 글자와 아이콘은 방향 색 그대로 씁니다. */
+    fun tint(direction: Direction): Color = of(direction).copy(alpha = TintAlpha)
+
     /** 방향 색 위에 놓는 글자·아이콘 색. */
     val onDirection = Color(0xFFFFFFFF)
+
+    private const val TintAlpha = 0.12f
 }
 
 /** PRD 2.1: 방향마다 고정 화살표 아이콘. */

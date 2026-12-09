@@ -1,5 +1,6 @@
 package com.mochaive.voteit.feature.question
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -38,9 +39,10 @@ import com.mochaive.voteit.core.designsystem.component.DirectionChip
 import com.mochaive.voteit.core.designsystem.component.InterestSelector
 import com.mochaive.voteit.core.designsystem.component.LocalShowSnackbar
 import com.mochaive.voteit.core.designsystem.component.VoteitButton
-import com.mochaive.voteit.core.designsystem.component.VoteitOutlinedButton
+import com.mochaive.voteit.core.designsystem.component.VoteitTonalButton
 import com.mochaive.voteit.core.designsystem.component.VoteitTopBar
 import com.mochaive.voteit.core.designsystem.component.VoteitTextField
+import com.mochaive.voteit.core.designsystem.component.voteitTextFieldColors
 import com.mochaive.voteit.core.designsystem.theme.DirectionColors
 import com.mochaive.voteit.core.designsystem.theme.DirectionIcons
 import com.mochaive.voteit.core.designsystem.theme.Sizes
@@ -52,6 +54,8 @@ import com.mochaive.voteit.core.model.directionsFor
 @Composable
 fun QuestionScreen(
     onPosted: () -> Unit,
+    /** 하단 탭의 자리. 내용은 하단 탭 뒤까지 이어지고, 스크롤 맨 아래에 이만큼 여백을 둡니다. */
+    contentPadding: PaddingValues = PaddingValues(),
     viewModel: QuestionViewModel = viewModel(factory = QuestionViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -68,6 +72,7 @@ fun QuestionScreen(
         onRemoveOption = viewModel::removeOption,
         onInterestsChange = viewModel::onInterestsChange,
         onPost = { viewModel.post(onError = { showSnackbar(postFailed) }) },
+        contentPadding = contentPadding,
     )
 }
 
@@ -80,15 +85,21 @@ private fun QuestionContent(
     onRemoveOption: (Int) -> Unit,
     onInterestsChange: (List<String>) -> Unit,
     onPost: () -> Unit,
+    contentPadding: PaddingValues,
 ) {
     val directions = directionsFor(state.options.size)
     Column(modifier = Modifier.fillMaxSize().imePadding()) {
-        VoteitTopBar(title = stringResource(R.string.question_title))
+        VoteitTopBar(
+            title = stringResource(R.string.question_title),
+            modifier = Modifier.padding(bottom = Spacing.medium),
+        )
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.medium),
+                .padding(horizontal = Spacing.medium)
+                // 맨 아래까지 스크롤하면 마지막 요소가 하단 탭 위에 오도록 탭 높이만큼 여백을 둡니다.
+                .padding(bottom = contentPadding.calculateBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(Spacing.large),
         ) {
             VoteitTextField(
@@ -113,7 +124,7 @@ private fun QuestionContent(
                     )
                 }
                 if (state.canAddOption) {
-                    VoteitOutlinedButton(
+                    VoteitTonalButton(
                         text = stringResource(R.string.question_add_option),
                         onClick = onAddOption,
                         enabled = !state.isPosting,
@@ -129,14 +140,15 @@ private fun QuestionContent(
                     onSelectedChange = onInterestsChange,
                 )
             }
+            // 모든 항목을 입력해야 게시할 수 있으므로, 버튼을 화면 아래에 고정하지 않고 입력 항목 맨 아래에 둡니다 (PRD 6.2).
+            VoteitButton(
+                text = stringResource(R.string.question_post),
+                onClick = onPost,
+                modifier = Modifier.padding(bottom = Spacing.medium),
+                enabled = state.canPost,
+                loading = state.isPosting,
+            )
         }
-        VoteitButton(
-            text = stringResource(R.string.question_post),
-            onClick = onPost,
-            modifier = Modifier.padding(Spacing.medium),
-            enabled = state.canPost,
-            loading = state.isPosting,
-        )
     }
 }
 
@@ -166,11 +178,8 @@ private fun OptionField(
             } else {
                 null
             },
-            shape = CircleShape,
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = DirectionColors.of(direction),
-                focusedBorderColor = DirectionColors.of(direction),
-            ),
+            shape = MaterialTheme.shapes.medium,
+            colors = voteitTextFieldColors(),
         )
         if (onRemove != null) {
             IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.padding(top = Spacing.extraSmall)) {
@@ -269,6 +278,7 @@ private fun QuestionPreview() {
             onRemoveOption = {},
             onInterestsChange = {},
             onPost = {},
+            contentPadding = PaddingValues(),
         )
     }
 }

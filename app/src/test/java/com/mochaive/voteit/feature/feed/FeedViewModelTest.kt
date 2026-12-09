@@ -1,6 +1,7 @@
 package com.mochaive.voteit.feature.feed
 
 import com.mochaive.voteit.core.model.Direction
+import com.mochaive.voteit.core.model.Question
 import com.mochaive.voteit.core.model.ResultAccess
 import com.mochaive.voteit.data.feed.FakeFeedRepository
 import com.mochaive.voteit.data.feed.FeedRepository
@@ -34,7 +35,8 @@ class FeedViewModelTest {
 
         assertEquals(listOf(FeedRequest(20, emptyList(), "q2")), calls)
         assertFalse(state.isLoading)
-        assertEquals(11, state.questions.size)
+        assertEquals(0, state.index)
+        assertEquals(11, state.items.size)
         assertEquals("q2", state.currentFront?.id)
         assertNull(state.snackbar)
     }
@@ -42,7 +44,7 @@ class FeedViewModelTest {
     @Test fun unknownFocusShowsOneShotSnackbar() {
         val model = viewModel(focus = "missing")
 
-        assertEquals(11, model.uiState.value.questions.size)
+        assertEquals(11, model.uiState.value.items.size)
         assertEquals(FeedSnackbar.NOT_FOUND, model.uiState.value.snackbar)
         model.snackbarShown()
         assertNull(model.uiState.value.snackbar)
@@ -50,7 +52,10 @@ class FeedViewModelTest {
 
     @Test fun initialLoadFailureCanRetryWithSameFocus() {
         val calls = mutableListOf<FeedRequest>()
-        val model = viewModel(recordingFeed(calls) { if (it == 1) throw IOException() }, focus = "q2")
+        val model = viewModel(recordingFeed(calls) { request, questions ->
+            if (request == 1) throw IOException()
+            questions
+        }, focus = "q2")
 
         assertTrue(model.uiState.value.isError)
         assertFalse(model.uiState.value.isLoading)
@@ -60,7 +65,7 @@ class FeedViewModelTest {
         assertEquals(List(2) { FeedRequest(20, emptyList(), "q2") }, calls)
     }
 
-    @Test fun successfulVoteMovesFrontToHistoryWithLoadedResult() {
+    @Test fun successfulVoteFlipsInPlaceWithLoadedResult() {
         val fake = FakeFeedRepository()
         var voteRequest: Pair<String, String>? = null
         val feed = object : FeedRepository by fake {
@@ -70,25 +75,26 @@ class FeedViewModelTest {
             }
         }
         val model = viewModel(feed)
-        val questions = model.uiState.value.questions
-        val question = questions.first()
+        model.next()
+        val before = model.uiState.value
+        val question = requireNotNull(before.currentFront)
 
         model.vote(Direction.RIGHT)
 
         val state = model.uiState.value
         assertEquals(question.id to question.options.single { it.direction == Direction.RIGHT }.id, voteRequest)
-        assertEquals(questions.drop(1), state.questions)
-        assertEquals(state.voted.lastIndex, state.position)
+        assertEquals(before.items.map { it.question }, state.items.map { it.question })
+        assertEquals(1, state.index)
         assertNull(state.currentFront)
         assertNull(state.votingDirection)
-        val back = state.voted.single()
-        assertEquals(back, state.currentBack)
+        val back = requireNotNull(state.currentBack)
+        assertEquals(FeedItem(question, back), state.items[1])
         assertEquals(question, back.question)
         assertEquals(Direction.RIGHT, back.direction)
         assertEquals(question.id, (back.result as CardResult.Loaded).result.question.id)
     }
 
-    @Test fun suspendedVoteBlocksSkipAndAnotherVote() {
+    @Test fun suspendedVoteBlocksBothPagingDirectionsAndAnotherVote() {
         val fake = FakeFeedRepository()
         val finishVote = CompletableDeferred<Unit>()
         var voteCalls = 0
@@ -106,16 +112,19 @@ class FeedViewModelTest {
             }
         }
         val model = viewModel(feed)
+        model.next()
         val front = model.uiState.value.currentFront
         model.vote(Direction.LEFT)
         try {
             assertEquals(Direction.LEFT, model.uiState.value.votingDirection)
-            model.skip()
+            model.next()
+            model.previous()
             model.vote(Direction.RIGHT)
             assertEquals(front, model.uiState.value.currentFront)
             assertEquals(Direction.LEFT, model.uiState.value.votingDirection)
             assertEquals(1, voteCalls)
-            assertEquals(0, skipCalls)
+            assertEquals(1, model.uiState.value.index)
+            assertEquals(1, skipCalls)
         } finally {
             finishVote.complete(Unit)
         }
@@ -133,7 +142,7 @@ class FeedViewModelTest {
 
         val state = model.uiState.value
         assertEquals(front, state.currentFront)
-        assertTrue(state.voted.isEmpty())
+        assertNull(state.currentBack)
         assertNull(state.votingDirection)
         assertEquals(FeedSnackbar.ERROR, state.snackbar)
     }
@@ -147,11 +156,30 @@ class FeedViewModelTest {
         model.vote(Direction.LEFT)
 
         val state = model.uiState.value
-        assertEquals(0, state.position)
-        assertEquals(question, state.voted.single().question)
+        assertEquals(0, state.index)
+        assertEquals(question, state.currentBack?.question)
         assertTrue(state.currentBack?.result is CardResult.Loaded)
-        assertFalse(question in state.questions)
+        assertNull(state.currentFront)
         assertNull(state.snackbar)
+    }
+
+    @Test fun votedBackDoesNotSaveAnotherVote() {
+        val fake = FakeFeedRepository()
+        var calls = 0
+        val feed = object : FeedRepository by fake {
+            override suspend fun vote(questionId: String, optionId: String) {
+                calls++
+                fake.vote(questionId, optionId)
+            }
+        }
+        val model = viewModel(feed)
+        model.vote(Direction.LEFT)
+        val backState = model.uiState.value
+
+        model.vote(Direction.RIGHT)
+
+        assertEquals(backState, model.uiState.value)
+        assertEquals(1, calls)
     }
 
     @Test fun lockedAndMissingResultsAreUnavailable() {
@@ -200,7 +228,7 @@ class FeedViewModelTest {
         assertTrue(model.uiState.value.currentBack?.result is CardResult.Loaded)
     }
 
-    @Test fun lateResultUpdatesItsOwnHistoryCard() {
+    @Test fun lateResultUpdatesItsOwnItem() {
         val fake = FakeResultRepository()
         val finishFirstResult = CompletableDeferred<Unit>()
         val result = object : ResultRepository by fake {
@@ -214,14 +242,14 @@ class FeedViewModelTest {
         try {
             model.next()
             model.vote(Direction.LEFT)
-            assertEquals(CardResult.Loading, model.uiState.value.voted.first().result)
+            assertEquals(CardResult.Loading, model.uiState.value.items.first().voted?.result)
             assertTrue(model.uiState.value.currentBack?.result is CardResult.Loaded)
         } finally {
             finishFirstResult.complete(Unit)
         }
         val state = model.uiState.value
-        assertEquals(1, state.position)
-        assertEquals("q11", (state.voted.first().result as CardResult.Loaded).result.question.id)
+        assertEquals(1, state.index)
+        assertEquals("q11", (state.items.first().voted?.result as CardResult.Loaded).result.question.id)
         assertEquals("q10", (state.currentBack?.result as CardResult.Loaded).result.question.id)
     }
 
@@ -241,122 +269,83 @@ class FeedViewModelTest {
         assertEquals(0, voteCalls)
     }
 
-    @Test fun historyMovesOneVotedCardAtATimeAndNeverIncludesSkips() {
+    @Test fun pagingRetainsPassedFrontsAndBacksInOrder() {
         val model = viewModel()
-        val (first, second, skipped, fresh) = model.uiState.value.questions
-        model.vote(Direction.LEFT)
+        val (first, second, third) = model.uiState.value.items.map { it.question }
+        model.previous()
+        assertEquals(0, model.uiState.value.index)
+        assertFalse(model.uiState.value.hasPrevious)
+        assertTrue(model.uiState.value.hasNext)
+
         model.next()
         assertEquals(second, model.uiState.value.currentFront)
+        assertTrue(model.uiState.value.hasPrevious)
         model.vote(Direction.LEFT)
+        val secondBack = requireNotNull(model.uiState.value.currentBack)
+        model.next()
+        assertEquals(third, model.uiState.value.currentFront)
 
         model.previous()
-        assertEquals(0, model.uiState.value.position)
-        assertEquals(first, model.uiState.value.currentBack?.question)
-        assertFalse(model.uiState.value.canGoPrevious)
+        assertEquals(1, model.uiState.value.index)
+        assertEquals(secondBack, model.uiState.value.currentBack)
         model.previous()
-        assertEquals(0, model.uiState.value.position)
-        model.next()
-        assertEquals(second, model.uiState.value.currentBack?.question)
-        assertTrue(model.uiState.value.canGoPrevious)
-        model.next()
-        assertNull(model.uiState.value.position)
-        assertEquals(skipped, model.uiState.value.currentFront)
-        model.skip()
-        assertEquals(fresh, model.uiState.value.currentFront)
-        assertEquals(listOf(first, second), model.uiState.value.voted.map { it.question })
+        assertEquals(0, model.uiState.value.index)
+        assertEquals(first, model.uiState.value.currentFront)
+        assertNull(model.uiState.value.currentBack)
     }
 
-    @Test fun backIgnoresVoteAndSkipAndFrontIgnoresHistoryNavigation() {
-        val model = viewModel()
-        model.vote(Direction.LEFT)
-        val backState = model.uiState.value
-        model.vote(Direction.LEFT)
-        model.skip()
-        assertEquals(backState, model.uiState.value)
-
-        model.next()
-        val frontState = model.uiState.value
-        model.next()
-        model.previous()
-        assertEquals(frontState, model.uiState.value)
-    }
-
-    @Test fun prefetchAtThreeExcludesHeldIdsAndStopsAfterEmptyPage() {
-        val calls = mutableListOf<FeedRequest>()
-        val model = viewModel(recordingFeed(calls))
-        assertEquals(11, model.uiState.value.questions.size)
-        model.vote(Direction.LEFT)
-        model.next()
-        repeat(6) { model.skip() }
-        assertEquals(4, model.uiState.value.questions.size)
-        assertEquals(1, calls.size)
-
-        model.skip()
-
-        val state = model.uiState.value
-        assertEquals(3, state.questions.size)
-        assertEquals(2, calls.size)
-        assertEquals(FeedRequest(20, state.questions.map { it.id } + state.voted.map { it.question.id }, null), calls[1])
-        repeat(3) { model.skip() }
-        assertEquals(2, calls.size)
-        assertTrue(model.uiState.value.questions.isEmpty())
-        assertFalse(model.uiState.value.isError)
-    }
-
-    @Test fun suspendedPrefetchAppendsAfterMoreCardsAdvance() {
-        val fake = FakeFeedRepository()
-        val finishPrefetch = CompletableDeferred<Unit>()
-        var calls = 0
-        val feed = object : FeedRepository by fake {
-            override suspend fun getFeed(limit: Int, excludeIds: List<String>, focusQuestionId: String?) =
-                if (++calls == 1) fake.getFeed(limit, excludeIds, focusQuestionId).take(4)
-                else {
-                    finishPrefetch.await()
-                    fake.getFeed(limit, excludeIds, focusQuestionId)
-                }
-        }
-        val model = viewModel(feed)
-        val initial = model.uiState.value.questions
-        model.skip()
-        try {
-            assertTrue(model.uiState.value.isLoadingMore)
-            model.skip()
-            assertEquals(2, calls)
-        } finally {
-            finishPrefetch.complete(Unit)
-        }
-        val state = model.uiState.value
-        assertFalse(state.isLoadingMore)
-        assertEquals(9, state.questions.size)
-        assertEquals(initial.drop(2), state.questions.take(2))
-        assertEquals(9, state.questions.map { it.id }.distinct().size)
-    }
-
-    @Test fun suspendedSkipRemovesCardImmediatelyAndFailureIsSilent() {
-        val finishSkip = CompletableDeferred<Unit>()
+    @Test fun advancingPastVotedCardDoesNotSkipIt() {
+        val skips = mutableListOf<String>()
         val feed = object : FeedRepository by FakeFeedRepository() {
             override suspend fun skip(questionId: String) {
+                skips += questionId
+            }
+        }
+        val model = viewModel(feed)
+        val second = model.uiState.value.items[1].question
+        model.vote(Direction.LEFT)
+        model.next()
+        model.next()
+
+        assertEquals(listOf(second.id), skips)
+    }
+
+    @Test fun suspendedSkipDoesNotBlockAndFailureIsSilentAndNotRetried() {
+        val finishSkip = CompletableDeferred<Unit>()
+        val skips = mutableListOf<String>()
+        val feed = object : FeedRepository by FakeFeedRepository() {
+            override suspend fun skip(questionId: String) {
+                skips += questionId
                 finishSkip.await()
                 throw IOException()
             }
         }
         val model = viewModel(feed)
-        val second = model.uiState.value.questions[1]
+        val (first, second) = model.uiState.value.items.map { it.question }
 
-        model.skip()
         try {
+            model.next()
             assertEquals(second, model.uiState.value.currentFront)
-            assertTrue(model.uiState.value.voted.isEmpty())
+            assertEquals(listOf(first.id), skips)
+            model.previous()
+            assertEquals(first, model.uiState.value.currentFront)
+            model.next()
+            assertEquals(listOf(first.id), skips)
         } finally {
             finishSkip.complete(Unit)
         }
-        assertEquals(second, model.uiState.value.currentFront)
+
         assertNull(model.uiState.value.snackbar)
+        model.previous()
+        model.next()
+        assertEquals(listOf(first.id), skips)
+        assertEquals(second, model.uiState.value.currentFront)
+        assertFalse(model.uiState.value.isError)
     }
 
-    @Test fun prefetchExcludesSkipStillBeingSaved() {
-        val fake = FakeFeedRepository()
+    @Test fun prefetchAtThreeExcludesAllHeldIdsIncludingAnInFlightSkip() {
         val calls = mutableListOf<FeedRequest>()
+        val fake = FakeFeedRepository()
         val finishSkip = CompletableDeferred<Unit>()
         var pendingSkip: String? = null
         val feed = object : FeedRepository by recordingFeed(calls, fake) {
@@ -369,95 +358,181 @@ class FeedViewModelTest {
             }
         }
         val model = viewModel(feed)
-        val first = model.uiState.value.questions.first()
+        val heldIds = model.uiState.value.items.map { it.question.id }
+        model.vote(Direction.LEFT)
 
         try {
-            repeat(8) { model.skip() }
-            assertEquals(first.id, pendingSkip)
+            repeat(heldIds.size - 4) { model.next() }
+            assertEquals(4, model.uiState.value.items.size - model.uiState.value.index)
+            assertEquals(1, calls.size)
+            assertEquals(heldIds[1], pendingSkip)
+
+            model.next()
+
+            assertEquals(3, model.uiState.value.items.size - model.uiState.value.index)
             assertEquals(2, calls.size)
-            assertTrue(first.id in calls[1].excludeIds)
-            assertEquals(3, model.uiState.value.questions.size)
+            assertEquals(FeedRequest(20, heldIds, null), calls.last())
         } finally {
             finishSkip.complete(Unit)
         }
     }
 
+    @Test fun emptyPrefetchStopsRequestsAndAdvancingReachesStableEndPage() {
+        val calls = mutableListOf<FeedRequest>()
+        val model = viewModel(recordingFeed(calls))
+        val held = model.uiState.value.items
+        repeat(held.lastIndex) { model.next() }
+
+        assertEquals(held.last(), model.uiState.value.current)
+        assertTrue(model.uiState.value.hasPrevious)
+        assertFalse(model.uiState.value.hasNext)
+        model.next()
+
+        val end = model.uiState.value
+        assertEquals(held.size, end.index)
+        assertEquals(held, end.items)
+        assertNull(end.current)
+        assertTrue(end.hasPrevious)
+        assertFalse(end.hasNext)
+        assertFalse(end.isLoadingMore)
+        assertFalse(end.isError)
+        model.next()
+        assertEquals(end, model.uiState.value)
+        model.previous()
+        assertEquals(held.last(), model.uiState.value.current)
+        assertEquals(2, calls.size)
+    }
+
+    @Test fun suspendedPrefetchAppendsAtEndAndRevealsTheFirstNewCard() {
+        val calls = mutableListOf<FeedRequest>()
+        val finishPrefetch = CompletableDeferred<Unit>()
+        val feed = recordingFeed(calls) { request, questions ->
+            if (request == 1) questions.take(4)
+            else {
+                finishPrefetch.await()
+                questions
+            }
+        }
+        val model = viewModel(feed)
+        val initial = model.uiState.value.items
+
+        try {
+            repeat(initial.size) { model.next() }
+            val state = model.uiState.value
+            assertEquals(initial.size, state.index)
+            assertNull(state.current)
+            assertTrue(state.isLoadingMore)
+            assertFalse(state.isError)
+            assertEquals(2, calls.size)
+        } finally {
+            finishPrefetch.complete(Unit)
+        }
+        val state = model.uiState.value
+        assertFalse(state.isLoadingMore)
+        assertEquals(11, state.items.size)
+        assertEquals(initial, state.items.take(initial.size))
+        assertEquals(initial.size, state.index)
+        assertEquals("q7", state.currentFront?.id)
+    }
+
     @Test fun prefetchFailureRetriesOnAdvanceThenNeedsExplicitRetryWhenExhausted() {
         val calls = mutableListOf<FeedRequest>()
-        val feed = recordingFeed(calls) { if (it in 2..4) throw IOException() }
+        val feed = recordingFeed(calls) { request, questions ->
+            if (request in 2..4) throw IOException()
+            questions
+        }
         val model = viewModel(feed)
-        val voted = model.uiState.value.questions.first()
-        model.vote(Direction.LEFT)
-        model.next()
-        repeat(7) { model.skip() }
+        val heldIds = model.uiState.value.items.map { it.question.id }
+        repeat(heldIds.size - 3) { model.next() }
         assertEquals(2, calls.size)
         assertEquals(FeedSnackbar.ERROR, model.uiState.value.snackbar)
         assertFalse(model.uiState.value.isError)
 
         model.snackbarShown()
-        model.skip()
+        model.vote(Direction.LEFT)
+        assertEquals(2, calls.size)
+        model.next()
         assertEquals(3, calls.size)
         assertEquals(FeedSnackbar.ERROR, model.uiState.value.snackbar)
-        repeat(2) { model.skip() }
-        assertTrue(model.uiState.value.questions.isEmpty())
+        repeat(2) { model.next() }
+        assertEquals(heldIds.size, model.uiState.value.index)
+        assertNull(model.uiState.value.current)
         assertTrue(model.uiState.value.isError)
         assertEquals(4, calls.size)
 
         model.retry()
         assertEquals(5, calls.size)
-        assertEquals(FeedRequest(20, listOf(voted.id), null), calls.last())
+        assertEquals(FeedRequest(20, heldIds, null), calls.last())
         assertFalse(model.uiState.value.isError)
         assertFalse(model.uiState.value.isLoadingMore)
     }
 
-    @Test fun refreshKeepsHistoryAndReloadsWithoutFocusOrExclusions() {
+    @Test fun smallInitialPagePrefetchesAndLateFailureShowsEndPageError() {
+        val calls = mutableListOf<FeedRequest>()
+        val finishPrefetch = CompletableDeferred<Unit>()
+        val feed = recordingFeed(calls) { request, questions ->
+            if (request == 1) questions.take(3)
+            else {
+                finishPrefetch.await()
+                throw IOException()
+            }
+        }
+        val model = viewModel(feed)
+
+        try {
+            assertEquals(2, calls.size)
+            repeat(3) { model.next() }
+            assertEquals(3, model.uiState.value.index)
+            assertTrue(model.uiState.value.isLoadingMore)
+            assertFalse(model.uiState.value.isError)
+        } finally {
+            finishPrefetch.complete(Unit)
+        }
+        assertFalse(model.uiState.value.isLoadingMore)
+        assertTrue(model.uiState.value.isError)
+        assertEquals(FeedSnackbar.ERROR, model.uiState.value.snackbar)
+    }
+
+    @Test fun endPageRefreshAppendsWithHeldIdsWithoutReusingFocus() {
         val calls = mutableListOf<FeedRequest>()
         val finishRefresh = CompletableDeferred<Unit>()
-        val model = viewModel(recordingFeed(calls) { if (it == 3) finishRefresh.await() }, focus = "q4")
-        model.vote(Direction.LEFT)
-        val history = model.uiState.value.voted
-        model.next()
-        repeat(model.uiState.value.questions.size) { model.skip() }
-
+        val feed = recordingFeed(calls) { request, questions ->
+            when (request) {
+                1 -> questions.take(4)
+                2 -> emptyList()
+                else -> {
+                    finishRefresh.await()
+                    questions
+                }
+            }
+        }
+        val model = viewModel(feed, focus = "q4")
         model.refresh()
+        assertEquals(1, calls.size)
+        model.vote(Direction.LEFT)
+        val held = model.uiState.value.items
+        repeat(held.size) { model.next() }
+
         try {
+            model.refresh()
+            model.refresh()
             val state = model.uiState.value
             assertTrue(state.isRefreshing)
             assertFalse(state.isLoading)
-            assertEquals(history, state.voted)
-            assertNull(state.position)
+            assertFalse(state.isLoadingMore)
+            assertEquals(held, state.items)
+            assertEquals(held.size, state.index)
             assertEquals(3, calls.size)
-            assertEquals(FeedRequest(20, emptyList(), null), calls.last())
+            assertEquals(FeedRequest(20, held.map { it.question.id }, null), calls.last())
         } finally {
             finishRefresh.complete(Unit)
         }
-        assertFalse(model.uiState.value.isRefreshing)
-        assertEquals(history, model.uiState.value.voted)
-    }
-
-    @Test fun refreshExcludesSkipStillBeingSaved() {
-        val fake = FakeFeedRepository()
-        val calls = mutableListOf<FeedRequest>()
-        val finishSkip = CompletableDeferred<Unit>()
-        val feed = object : FeedRepository by recordingFeed(calls, fake) {
-            override suspend fun skip(questionId: String) {
-                if (model.uiState.value.questions.isEmpty()) finishSkip.await()
-                fake.skip(questionId)
-            }
-            lateinit var model: FeedViewModel
-        }
-        val model = viewModel(feed).also { feed.model = it }
-        val last = model.uiState.value.questions.last()
-
-        try {
-            repeat(model.uiState.value.questions.size) { model.skip() }
-            assertTrue(model.uiState.value.questions.isEmpty())
-            model.refresh()
-            assertTrue(last.id in calls.last().excludeIds)
-            assertTrue(model.uiState.value.questions.none { it.id == last.id })
-        } finally {
-            finishSkip.complete(Unit)
-        }
+        val state = model.uiState.value
+        assertFalse(state.isRefreshing)
+        assertEquals(11, state.items.size)
+        assertEquals(held, state.items.take(held.size))
+        assertEquals(held.size, state.index)
+        assertEquals("q8", state.currentFront?.id)
     }
 
     private fun viewModel(
@@ -471,13 +546,11 @@ class FeedViewModelTest {
     private fun recordingFeed(
         calls: MutableList<FeedRequest>,
         fake: FeedRepository = FakeFeedRepository(),
-        beforeFetch: suspend (Int) -> Unit = {},
+        page: suspend (Int, List<Question>) -> List<Question> = { _, questions -> questions },
     ): FeedRepository = object : FeedRepository by fake {
-        override suspend fun getFeed(limit: Int, excludeIds: List<String>, focusQuestionId: String?) =
-            run {
-                calls += FeedRequest(limit, excludeIds, focusQuestionId)
-                beforeFetch(calls.size)
-                fake.getFeed(limit, excludeIds, focusQuestionId)
-            }
+        override suspend fun getFeed(limit: Int, excludeIds: List<String>, focusQuestionId: String?): List<Question> {
+            calls += FeedRequest(limit, excludeIds, focusQuestionId)
+            return page(calls.size, fake.getFeed(limit, excludeIds, focusQuestionId))
+        }
     }
 }

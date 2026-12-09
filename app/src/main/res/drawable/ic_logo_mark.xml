@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- voteit 로고의 표시: 살짝 기울어진 둥근 사각형 카드 (프로젝트 제안서 docs/proposal.pdf의 로고). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:pivotX="12"
+        android:pivotY="12"
+        android:rotation="-8">
+        <path
+            android:fillColor="#FFE7685F"
+            android:pathData="M8,3h8a5,5 0,0 1,5 5v8a5,5 0,0 1,-5 5h-8a5,5 0,0 1,-5 -5v-8a5,5 0,0 1,5 -5z" />
+    </group>
+</vector>
