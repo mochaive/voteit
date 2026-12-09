@@ -23,6 +23,7 @@ import com.mochaive.voteit.R
 import com.mochaive.voteit.core.designsystem.component.InterestSelector
 import com.mochaive.voteit.core.designsystem.component.LocalShowSnackbar
 import com.mochaive.voteit.core.designsystem.component.VoteitButton
+import com.mochaive.voteit.core.designsystem.component.VoteitTopBar
 import com.mochaive.voteit.core.designsystem.component.VoteitTextField
 import com.mochaive.voteit.core.designsystem.theme.Spacing
 import com.mochaive.voteit.core.designsystem.theme.VoteitTheme
@@ -57,19 +58,22 @@ private fun ProfileSetupContent(
         modifier = Modifier
             .fillMaxSize()
             .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(Spacing.large),
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Spacing.large),
     ) {
-        Text(stringResource(R.string.profilesetup_title), style = MaterialTheme.typography.headlineMedium)
+        VoteitTopBar(title = stringResource(R.string.profilesetup_title))
         VoteitTextField(
             value = state.nickname,
             onValueChange = onNicknameChange,
             label = stringResource(R.string.profilesetup_nickname),
+            modifier = Modifier.padding(horizontal = Spacing.medium),
             enabled = !state.isSaving,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         )
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        Column(
+            modifier = Modifier.padding(horizontal = Spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+        ) {
             Text(stringResource(R.string.profilesetup_interests), style = MaterialTheme.typography.titleSmall)
             InterestSelector(
                 selected = state.interests,
@@ -79,6 +83,7 @@ private fun ProfileSetupContent(
         VoteitButton(
             text = stringResource(R.string.profilesetup_start),
             onClick = onStart,
+            modifier = Modifier.padding(horizontal = Spacing.medium),
             enabled = state.canStart,
             loading = state.isSaving,
         )

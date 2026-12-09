@@ -1,6 +1,5 @@
 package com.mochaive.voteit.feature.result
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -27,8 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -41,7 +37,9 @@ import com.mochaive.voteit.core.designsystem.component.EmptyView
 import com.mochaive.voteit.core.designsystem.component.ErrorView
 import com.mochaive.voteit.core.designsystem.component.InterestChip
 import com.mochaive.voteit.core.designsystem.component.LoadingView
+import com.mochaive.voteit.core.designsystem.component.RatioBar
 import com.mochaive.voteit.core.designsystem.component.VoteitButton
+import com.mochaive.voteit.core.designsystem.component.VoteitTopBar
 import com.mochaive.voteit.core.designsystem.theme.DirectionColors
 import com.mochaive.voteit.core.designsystem.theme.DirectionIcons
 import com.mochaive.voteit.core.designsystem.theme.Sizes
@@ -73,9 +71,14 @@ fun ResultScreen(
         onWriteOpinion = { showOpinion = true },
         opinionList = { modifier -> OpinionList(questionId = questionId, modifier = modifier) },
     )
-    val question = (state.access as? ResultAccess.Visible)?.result?.question
-    if (showOpinion && question != null) {
-        OpinionSheet(question = question, onDismiss = { showOpinion = false })
+    val visible = (state.access as? ResultAccess.Visible)?.result
+    if (showOpinion && visible != null) {
+        OpinionSheet(
+            question = visible.question,
+            onDismiss = { showOpinion = false },
+            myOptionId = visible.myOptionId,
+            onPosted = viewModel::refresh,
+        )
     }
 }
 
@@ -121,23 +124,18 @@ private fun ResultContent(
 
 @Composable
 private fun TopBar(onBack: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.extraSmall),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                painter = painterResource(R.drawable.ic_arrow_back),
-                contentDescription = stringResource(R.string.result_back),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        Text(
-            stringResource(R.string.result_title),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-        )
-    }
+    VoteitTopBar(
+        title = stringResource(R.string.result_title),
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = stringResource(R.string.result_back),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        },
+    )
 }
 
 @Composable
@@ -169,7 +167,12 @@ private fun VisibleResult(result: VoteResult, opinionList: @Composable (Modifier
                         option = option,
                         myChoice = option.id == result.myOptionId,
                         stats = { RowStats(count = count, percent = percentOf(count, result.participantCount)) },
-                        bar = { RatioBar(fraction = count.toFloat() / result.participantCount, option = option) },
+                        bar = {
+                            RatioBar(
+                                color = DirectionColors.of(option.direction),
+                                fraction = { count.toFloat() / result.participantCount },
+                            )
+                        },
                     )
                 }
             }
@@ -311,19 +314,6 @@ private fun RowScope.RowStats(count: Int, percent: Int) {
         modifier = Modifier.alignByBaseline(),
         style = MaterialTheme.typography.titleMedium,
     )
-}
-
-/** Feed 카드 뒷면과 같은 모양의 비율 막대: [Spacing.small] 높이, 둥근 끝, 방향 색. */
-@Composable
-private fun RatioBar(fraction: Float, option: Option) {
-    val track = MaterialTheme.colorScheme.surfaceVariant
-    val color = DirectionColors.of(option.direction)
-    Canvas(Modifier.fillMaxWidth().height(Spacing.small)) {
-        val radius = CornerRadius(size.height / 2f)
-        drawRoundRect(track, cornerRadius = radius)
-        val width = size.width * fraction.coerceIn(0f, 1f)
-        if (width > 0f) drawRoundRect(color, size = Size(width, size.height), cornerRadius = radius)
-    }
 }
 
 /**

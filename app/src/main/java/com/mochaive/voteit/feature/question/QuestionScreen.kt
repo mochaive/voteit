@@ -40,6 +40,7 @@ import com.mochaive.voteit.core.designsystem.component.InterestSelector
 import com.mochaive.voteit.core.designsystem.component.LocalShowSnackbar
 import com.mochaive.voteit.core.designsystem.component.VoteitButton
 import com.mochaive.voteit.core.designsystem.component.VoteitTonalButton
+import com.mochaive.voteit.core.designsystem.component.VoteitTopBar
 import com.mochaive.voteit.core.designsystem.component.VoteitTextField
 import com.mochaive.voteit.core.designsystem.component.voteitTextFieldColors
 import com.mochaive.voteit.core.designsystem.theme.DirectionColors
@@ -88,10 +89,9 @@ private fun QuestionContent(
 ) {
     val directions = directionsFor(state.options.size)
     Column(modifier = Modifier.fillMaxSize().imePadding()) {
-        Text(
-            stringResource(R.string.question_title),
-            modifier = Modifier.padding(start = Spacing.medium, end = Spacing.medium, top = Spacing.medium, bottom = Spacing.large),
-            style = MaterialTheme.typography.headlineSmall,
+        VoteitTopBar(
+            title = stringResource(R.string.question_title),
+            modifier = Modifier.padding(bottom = Spacing.medium),
         )
         Column(
             modifier = Modifier

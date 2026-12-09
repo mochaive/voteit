@@ -5,7 +5,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,8 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clipToBounds
@@ -37,6 +34,7 @@ import com.mochaive.voteit.R
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.text.font.FontWeight
 import com.mochaive.voteit.core.designsystem.component.ErrorView
+import com.mochaive.voteit.core.designsystem.component.RatioBar
 import com.mochaive.voteit.core.designsystem.component.VoteitTonalButton
 import com.mochaive.voteit.core.designsystem.theme.DirectionColors
 import com.mochaive.voteit.core.designsystem.theme.DirectionIcons
@@ -145,7 +143,6 @@ private fun ResultSummary(
 @Composable
 private fun ResultRow(option: Option, myChoice: Boolean, percent: Int?, fraction: () -> Float) {
     val color = DirectionColors.of(option.direction)
-    val track = MaterialTheme.colorScheme.surfaceVariant
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
@@ -190,11 +187,7 @@ private fun ResultRow(option: Option, myChoice: Boolean, percent: Int?, fraction
                 )
             }
         }
-        Canvas(Modifier.fillMaxWidth().height(Sizes.ratioBar)) {
-            val radius = CornerRadius(size.height / 2f)
-            drawRoundRect(track, cornerRadius = radius)
-            val width = size.width * fraction().coerceIn(0f, 1f)
-            if (width > 0f) drawRoundRect(color, size = Size(width, size.height), cornerRadius = radius)
-        }
+        // 카드 뒷면은 선택지 4개가 들어가도록 공통 막대보다 얇게(6dp) 씁니다.
+        RatioBar(color = color, fraction = fraction, modifier = Modifier.height(Sizes.ratioBar))
     }
 }
